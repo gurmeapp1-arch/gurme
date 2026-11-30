@@ -112,7 +112,7 @@ function RezervasyonForm() {
     if (!isValidPhone(phone))
       return setError("Geçerli bir telefon numarası yaz (örn. 0532 123 45 67).");
     setBusy(true);
-    const { error: err } = await supabase.rpc("book_reservation", {
+    const { data: created, error: err } = await supabase.rpc("book_reservation", {
       p_slot_id: slot.id,
       p_party_size: party,
       p_name: name.trim(),
@@ -120,6 +120,19 @@ function RezervasyonForm() {
     });
     setBusy(false);
     if (err) return setError(err.message);
+    // Restorana e-posta bildirimi; başarısız olsa bile rezervasyon geçerli kalır.
+    try {
+      const { data: sess } = await supabase.auth.getSession();
+      const token = sess.session?.access_token;
+      const rid = (created as { id?: string } | null)?.id;
+      if (token && rid)
+        void fetch("/api/bildirim", {
+          method: "POST",
+          keepalive: true,
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ reservationId: rid }),
+        }).catch(() => {});
+    } catch {}
     router.push("/rezervasyonlarim");
     router.refresh();
   }
