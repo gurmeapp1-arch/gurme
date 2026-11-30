@@ -2,6 +2,7 @@
 
 import { stepsText } from "@/lib/discount";
 import ConfirmButton from "@/components/ConfirmButton";
+import BillCalc from "@/components/restaurant/BillCalc";
 import CapacityBar from "@/components/CapacityBar";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
@@ -342,6 +343,11 @@ export default function RestoranPage() {
             </>
           )}
         </div>
+        {!cancelled && r.status !== "no_show" && (
+          <div className="w-full">
+            <BillCalc percent={r.discount_percent ?? s.discount_percent} />
+          </div>
+        )}
       </li>
     );
   };
