@@ -181,8 +181,21 @@ export default function AdminPage() {
       p_id: id,
       p_approved: approved,
     });
-    if (error) setMsg(error.message);
-    else load();
+    if (error) return setMsg(error.message);
+    // Onaylanan restorana bilgi maili (başarısız olursa onay yine geçerli)
+    if (approved) {
+      try {
+        const { data: sess } = await supabase.auth.getSession();
+        const token = sess.session?.access_token;
+        if (token)
+          void fetch("/api/onay-bildirimi", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ restaurantId: id }),
+          }).catch(() => {});
+      } catch {}
+    }
+    load();
   }
 
   async function cancel(id: string) {

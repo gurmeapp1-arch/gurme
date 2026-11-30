@@ -204,22 +204,22 @@ export default function SlotForm({
         </label>
         {steps && (
           <p className="mt-2 text-xs text-gray-600">
-            Sen sadece başlangıç indirimini yaz, gerisini biz yaparız. İndirim slota yaklaştıkça iki kez düşer
-            ve saatleri sabittir: slota 48 saatten fazla varken yazdığın oran, 24-48 saat kala biraz daha az,
-            son 24 saatte en düşük oran geçerli olur.
+            Sadece başlangıç indirimini yaz, sistem slota yaklaştıkça iki kez düşürür.
             {Number(form.discount_percent) >= 5 &&
               (() => {
                 const t = autoSteps(Number(form.discount_percent), 72);
                 return ` Örnek: %${t.far} → %${t.mid} → %${t.base}.`;
               })()}{" "}
-            Slotu yakın bir güne açarsan sadece kalan basamaklar uygulanır. Rezervasyon yapan müşteri,
-            yaptığı andaki oranı alır.
+            Müşteri, rezervasyon yaptığı andaki oranı alır.
           </p>
         )}
       </div>
 
-      <div className="rounded-xl bg-gray-50 p-4">
-        <label className="flex cursor-pointer items-center gap-2 font-semibold">
+      <details className="rounded-xl bg-gray-50 p-4">
+        <summary className="cursor-pointer font-semibold text-gray-700">
+          Gelişmiş: her hafta tekrarla{repeat ? " (açık)" : ""}
+        </summary>
+        <label className="mt-3 flex cursor-pointer items-center gap-2 font-semibold">
           <input type="checkbox" checked={repeat} onChange={(e) => toggleRepeat(e.target.checked)} />
           Her hafta tekrarla
         </label>
@@ -267,7 +267,7 @@ export default function SlotForm({
             </p>
           </div>
         )}
-      </div>
+      </details>
 
       {msg && (
         <p

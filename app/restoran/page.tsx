@@ -248,6 +248,8 @@ export default function RestoranPage() {
   const pastRes = reservations
     .filter((r) => endOf(r) < now && r.status !== "cancelled")
     .sort((a, b) => startOf(b) - startOf(a));
+  // Slotu bitmiş ama Geldi/Gelmedi işaretlenmemiş rezervasyonlar
+  const unmarked = pastRes.filter((r) => r.status === "confirmed");
   // Bu ay (Türkiye saatiyle) gelen müşteriler
   const monthStart = istDate(now).slice(0, 8) + "01";
   const monthRes = reservations.filter((r) => {
@@ -487,6 +489,25 @@ export default function RestoranPage() {
               >
                 Bildirimleri aç
               </button>
+            </div>
+          )}
+
+          {unmarked.length > 0 && (
+            <div className="rounded-xl border border-[#ebb035] bg-[#fff8e6] p-4">
+              <p className="font-bold text-[#0a4430]">
+                {unmarked.length} rezervasyonu henüz işaretlemedin
+              </p>
+              <p className="mt-1 text-sm text-gray-700">
+                Müşteri geldi mi, gelmedi mi? Lütfen işaretle, rakamlarımız buna bağlı.
+              </p>
+              <ul className="mt-3 divide-y divide-gray-100 overflow-hidden rounded-xl bg-white ring-1 ring-gray-200">
+                {unmarked.slice(0, 10).map((r) => renderRes(r, true))}
+              </ul>
+              {unmarked.length > 10 && (
+                <p className="mt-2 text-xs text-gray-600">
+                  İlk 10 tanesi gösteriliyor, işaretledikçe diğerleri gelir.
+                </p>
+              )}
             </div>
           )}
 
