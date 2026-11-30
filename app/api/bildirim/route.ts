@@ -50,7 +50,7 @@ export async function POST(req: Request) {
     if (!slot) return Response.json({ sent: false });
     const { data: rest } = await admin
       .from("restaurants")
-      .select("name, owner_id, address, district")
+      .select("name, owner_id")
       .eq("id", slot.restaurant_id)
       .maybeSingle();
     if (!rest) return Response.json({ sent: false });
@@ -97,31 +97,9 @@ export async function POST(req: Request) {
         }),
       });
 
-    // Müşteriye onay maili
-    const place = [rest.name, rest.district, rest.address].filter(Boolean).join(", ");
-    const custHtml = `
-<div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#1f2937">
-  <h2 style="color:#0a4430;margin:0 0 16px">Rezervasyonun alındı</h2>
-  <p style="margin:0 0 12px">${esc(rest.name)} için rezervasyonun hazır. Restorana giderken bu kodu göstermen yeterli.</p>
-  <p style="margin:16px 0;font-size:28px;font-weight:bold;letter-spacing:2px;color:#0a4430">${esc(rv.code)}</p>
-  <table style="border-collapse:collapse;width:100%;font-size:15px">
-    <tr><td style="padding:6px 0;color:#6b7280">Zaman</td><td style="padding:6px 0"><b>${esc(when)}</b></td></tr>
-    <tr><td style="padding:6px 0;color:#6b7280">Kişi sayısı</td><td style="padding:6px 0">${rv.party_size}</td></tr>
-    <tr><td style="padding:6px 0;color:#6b7280">Yer</td><td style="padding:6px 0">${esc(place)}</td></tr>
-    ${disc ? `<tr><td style="padding:6px 0;color:#6b7280">İndirim</td><td style="padding:6px 0">${disc} (hesap öderken uygulanır)</td></tr>` : ""}
-  </table>
-  <p style="margin:16px 0;font-size:14px;color:#6b7280">Planın değişirse rezervasyonunu başlangıca 2 saat kalana kadar iptal edebilir veya kişi sayısını değiştirebilirsin.</p>
-  <p style="margin:20px 0">
-    <a href="https://gurmeye.com/rezervasyonlarim" style="background:#0a4430;color:#ffffff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">Rezervasyonlarım</a>
-  </p>
-  <p style="font-size:13px;color:#6b7280">Gurme · gurmeye.com</p>
-</div>`;
-
     const jobs: Promise<Response>[] = [];
     if (to)
       jobs.push(send(to, `Yeni rezervasyon: ${rv.party_size} kişi, ${when}`, html));
-    if (u.user.email)
-      jobs.push(send(u.user.email, `Rezervasyonun alındı: ${rv.code}`, custHtml));
     const results = await Promise.allSettled(jobs);
     const ok = results.some((x) => x.status === "fulfilled" && x.value.ok);
     return Response.json({ sent: ok });
