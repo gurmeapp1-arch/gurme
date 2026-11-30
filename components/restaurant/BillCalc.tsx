@@ -30,7 +30,7 @@ export default function BillCalc({ percent }: { percent: number }) {
   if (!open)
     return (
       <button type="button" onClick={() => setOpen(true)} className="text-sm font-semibold text-[#14664a] underline">
-        Hesap hesapla
+        İndirim hesapla
       </button>
     );
 
