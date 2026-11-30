@@ -98,7 +98,7 @@ export default function SlotCopy({
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
-          className="btn btn-sm"
+          className="btn btn-sm w-full sm:w-auto"
           disabled={busy || dayAgo.length === 0}
           onClick={() => copy(dayAgo, 1)}
         >
@@ -106,7 +106,7 @@ export default function SlotCopy({
         </button>
         <button
           type="button"
-          className="btn btn-sm"
+          className="btn btn-sm w-full sm:w-auto"
           disabled={busy || thisWeek.length === 0}
           onClick={() => copy(thisWeek, 7)}
         >

@@ -29,14 +29,14 @@ export default function BillCalc({ percent }: { percent: number }) {
 
   if (!open)
     return (
-      <button type="button" onClick={() => setOpen(true)} className="text-sm font-semibold text-[#14664a] underline">
+      <button type="button" onClick={() => setOpen(true)} className="py-2 text-sm font-semibold text-[#14664a] underline">
         İndirim hesapla
       </button>
     );
 
   return (
     <div className="w-full rounded-xl bg-[#f7f3e8] p-3">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <label className="text-sm font-semibold text-gray-700" htmlFor="bill">
           Hesap tutarı
         </label>
@@ -47,7 +47,7 @@ export default function BillCalc({ percent }: { percent: number }) {
           placeholder="örn. 847"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          className="input w-36"
+          className="input w-32 min-w-[7rem] flex-1"
         />
         <span className="text-sm text-gray-600">₺</span>
         <button
