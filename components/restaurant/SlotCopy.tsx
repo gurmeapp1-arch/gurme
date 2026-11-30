@@ -91,7 +91,8 @@ export default function SlotCopy({
       <div>
         <h2 className="text-lg font-bold text-gray-900">Hızlı kopyala</h2>
         <p className="text-sm text-gray-500">
-          Aynı saatleri, indirimi ve kontenjanı yeniden yazmadan tek tıkla aç.
+          Aynı indirimleri yeniden yazmadan tek tıkla aç. Örnek: bu Cumartesi 14:00 açıksa, gelecek
+          Cumartesi 14:00 da açılır.
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
@@ -101,7 +102,7 @@ export default function SlotCopy({
           disabled={busy || dayAgo.length === 0}
           onClick={() => copy(dayAgo, 1)}
         >
-          Dünün slotlarını bugüne aç ({dayAgo.length})
+          Dünkü indirimlerimi bugün de aç ({dayAgo.length})
         </button>
         <button
           type="button"
@@ -109,7 +110,7 @@ export default function SlotCopy({
           disabled={busy || thisWeek.length === 0}
           onClick={() => copy(thisWeek, 7)}
         >
-          Önümüzdeki 7 günü gelecek haftaya aç ({thisWeek.length})
+          Bu haftaki indirimlerimi gelecek hafta da aç ({thisWeek.length})
         </button>
       </div>
       {msg && (
