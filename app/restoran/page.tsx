@@ -4,6 +4,7 @@ import { stepsText } from "@/lib/discount";
 import ConfirmButton from "@/components/ConfirmButton";
 import BillCalc from "@/components/restaurant/BillCalc";
 import CapacityBar from "@/components/CapacityBar";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useNow } from "@/lib/useNow";
@@ -12,6 +13,7 @@ import { PageSpinner } from "@/components/RoleGuard";
 import { Stars } from "@/components/Stars";
 import ProfileEditor from "@/components/restaurant/ProfileEditor";
 import SlotForm from "@/components/restaurant/SlotForm";
+import SlotCopy from "@/components/restaurant/SlotCopy";
 import QrCard from "@/components/restaurant/QrCard";
 import { fmtDate, fmtShort, hm, istDate, toDate } from "@/lib/time";
 import { toWhatsAppNumber, whatsAppLink } from "@/lib/config";
@@ -168,6 +170,7 @@ export default function RestoranPage() {
     };
   }, [fresh.length]);
 
+  const [q, setQ] = useState("");
   const [capError, setCapError] = useState<{ id: string; text: string } | null>(null);
   const [capEdit, setCapEdit] = useState<{ id: string; value: string; booked: number } | null>(null);
 
@@ -424,6 +427,12 @@ export default function RestoranPage() {
         </div>
       </div>
 
+      <p className="-mt-3 text-sm">
+        <Link href="/restoran-rehberi" className="font-semibold text-[#14664a] underline">
+          Nasıl kullanılır? (kısa rehber)
+        </Link>
+      </p>
+
       <div className="-mx-4 flex gap-1 overflow-x-auto border-b border-gray-200 px-4">
         {tabs.map((t) => (
           <button
@@ -492,6 +501,37 @@ export default function RestoranPage() {
             </p>
           </div>
 
+          <div>
+            <input
+              className="input"
+              placeholder="Kodla ara (örn. GRM-4821), ya da isim, telefon"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              autoCapitalize="characters"
+            />
+            {q.trim().length >= 2 &&
+              (() => {
+                const raw = q.trim().toLowerCase();
+                const code = raw.replace(/[^a-z0-9]/g, "");
+                const digits = raw.replace(/\D/g, "");
+                const hits = reservations.filter(
+                  (r) =>
+                    (code.length >= 3 && r.code.toLowerCase().replace(/[^a-z0-9]/g, "").includes(code)) ||
+                    r.reservation_name.toLowerCase().includes(raw) ||
+                    (digits.length >= 3 && r.phone.replace(/\D/g, "").includes(digits))
+                );
+                return hits.length === 0 ? (
+                  <p className="mt-2 rounded-lg bg-white p-3 text-sm text-gray-600 ring-1 ring-gray-200">
+                    Bu aramayla rezervasyon bulunamadı.
+                  </p>
+                ) : (
+                  <ul className="mt-2 divide-y divide-gray-100 overflow-hidden rounded-xl bg-white ring-1 ring-gray-200">
+                    {hits.slice(0, 10).map((r) => renderRes(r, true))}
+                  </ul>
+                );
+              })()}
+          </div>
+
           <section>
             {upcomingRes.length === 0 ? (
               <div className="rounded-xl bg-white p-6 text-center ring-1 ring-gray-200">
@@ -524,6 +564,7 @@ export default function RestoranPage() {
 
       {tab === "slot" && (
         <div className="space-y-5">
+          <SlotCopy restaurantId={restaurant.id} slots={slots} onCreated={loadAll} />
           <SlotForm restaurantId={restaurant.id} existing={slots} onCreated={loadAll} />
 
           <section>
