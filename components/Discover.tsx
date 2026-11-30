@@ -200,10 +200,41 @@ export default function Discover() {
 
       {ready && list.length === 0 && !error && (
         <div className="card text-center">
-          <p className="font-semibold">Şu an uygun indirimli restoran yok.</p>
-          <p className="mt-1 text-sm text-gray-600">
-            Filtreleri değiştir ya da daha sonra tekrar bak, restoranlar yeni slot açıyor.
-          </p>
+          {favOnly && fav.ids.size === 0 ? (
+            <>
+              <p className="font-semibold">Henüz favori restoranın yok.</p>
+              <p className="mt-1 text-sm text-gray-600">
+                Restoran kartlarındaki kalbe basarak favorilerine ekleyebilirsin.
+              </p>
+            </>
+          ) : favOnly ? (
+            <>
+              <p className="font-semibold">Favori restoranlarının şu an indirimi yok.</p>
+              <p className="mt-1 text-sm text-gray-600">Birkaç gün sonra tekrar bak ya da tüm restoranlara göz at.</p>
+            </>
+          ) : (
+            <>
+              <p className="font-semibold">Seçtiklerine uygun indirim yok.</p>
+              <p className="mt-1 text-sm text-gray-600">
+                Filtreleri değiştir ya da daha sonra tekrar bak, restoranlar yeni indirim açıyor.
+              </p>
+            </>
+          )}
+          {(favOnly || day !== "all" || part !== "all" || category !== "all" || district !== "all" || query) && (
+            <button
+              className="btn btn-sm mt-3"
+              onClick={() => {
+                setFavOnly(false);
+                setDay("all");
+                setPart("all");
+                setCategory("all");
+                setDistrict("all");
+                setQuery("");
+              }}
+            >
+              Filtreleri temizle
+            </button>
+          )}
         </div>
       )}
 
