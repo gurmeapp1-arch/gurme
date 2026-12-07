@@ -9,6 +9,7 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
 import { useNow } from "@/lib/useNow";
 import { isValidPhone } from "@/lib/roles";
+import { SUPPORT_WHATSAPP, whatsAppLink } from "@/lib/config";
 import { RatingBadge, Stars } from "@/components/Stars";
 
 type ReviewRow = {
@@ -215,7 +216,33 @@ function RezervasyonForm() {
               onChange={(e) => setPhone(e.target.value)} />
           </div>
 
-          {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+          {error && (
+            <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+              {error}
+              {error.includes("gelmediğin için") && (
+                <>
+                  {" "}
+                  Bir yanlışlık olduğunu düşünüyorsan{" "}
+                  {SUPPORT_WHATSAPP ? (
+                    <a
+                      href={whatsAppLink(
+                        SUPPORT_WHATSAPP,
+                        "Merhaba, rezervasyona gelmedi olarak işaretlendiğimi ve bunun yanlış olduğunu düşünüyorum."
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold underline"
+                    >
+                      WhatsApp&apos;tan bize bildir
+                    </a>
+                  ) : (
+                    "bize WhatsApp’tan bildir"
+                  )}
+                  .
+                </>
+              )}
+            </p>
+          )}
 
           <button className="btn btn-gold w-full" disabled={busy}>
             {busy ? "Rezervasyon yapılıyor..." : "Rezervasyonu onayla"}
