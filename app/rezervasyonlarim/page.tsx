@@ -280,7 +280,7 @@ export default function RezervasyonlarimPage() {
         )}
         {tooLate && (
           <p className="text-sm text-gray-600">
-            Rezervasyona 2 saatten az kaldığı için iptal edilemez.
+            Rezervasyona 2 saatten az kaldığı için iptal edilemez. Gelemezsen “Gelmedi” olarak işaretlenir; 2 kez gelmezsen 1 hafta boyunca yeni rezervasyon yapamazsın.
             {r.slot.restaurant.phone && (
               <>
                 {" "}Restoranla iletişime geç:{" "}

@@ -93,7 +93,7 @@ export default function RestoranRehberiPage() {
       <Step
         n={5}
         title="Geldi mi, gelmedi mi?"
-        text="Slot başlayınca iki düğme çıkar. Doğru işaretle: iki kez “Gelmedi” olan müşteri yeni rezervasyon yapamaz."
+        text="Slot başlayınca iki düğme çıkar. Doğru işaretle: “Gelmedi” sadece slot bitince çıkar. İki kez “Gelmedi” olan müşteri 1 hafta yeni rezervasyon yapamaz."
       >
         <div className="flex gap-2">
           <span className="rounded-lg bg-[#0a4430] px-4 py-2 font-bold text-white">Geldi</span>

@@ -20,7 +20,7 @@ Bu dosya, pilot sırasında bir sorun çıkınca hızlı teşhis için yazıldı
 |---|---|
 | Rezervasyon slot BİTİŞİNE kadar yapılabilir | `book_reservation` |
 | Aynı slota aynı kişi tek aktif rezervasyon; kontenjan aşılamaz | `book_reservation` (slot satırı kilitlenir) |
-| En fazla 2 aktif rezervasyon; 2 "Gelmedi" olan yeni rezervasyon yapamaz (admin izni `booking_override` ile muaf) | `book_reservation` (yama 10) |
+| En fazla 2 aktif rezervasyon; 2 veya daha fazla "Gelmedi" olan, son gelmediği slotun bitişinden 1 hafta yeni rezervasyon yapamaz (admin izni `booking_override` ile muaf) | `book_reservation` + `no_show_block_until` (yama 10, 12) |
 | Kişi sayısı 1–10 | tablo CHECK + `update_reservation_party` |
 | Müşteri iptal/kişi sayısı değişikliği: slot başlangıcına 2 saat kala kapanır | `cancel_reservation`, `update_reservation_party` (yama 9) |
 | Restoran rezervasyon iptal edemez | `cancel_reservation` yalnızca müşteri veya admin |
@@ -32,7 +32,7 @@ Müşteriye dönük metinler indirimin "sakin saat" modelini açıklamaz (bilin�
 
 ## 4. Veritabanı özeti
 Tablolar: profiles, restaurants, slots, reservations, reviews, favorites, restaurant_photos. Görünümler: `slots_public` (müşteriye açık slot listesi, kalan kontenjan hesaplı), `reviews_public`, `restaurant_ratings`. Depolama: `restaurant-images` (herkese okunur, yazma yalnızca restoran sahibi, klasör = restoran id).
-- `supabase/schema.sql` bir dışa aktarımdır ve yama 9 ve 10'dan ÖNCEDİR (içinde `update_reservation_party`, `booking_override` yok). Gerçek durum için `supabase/dogrulama.sql` çalıştırılır. Yamalar `patch_2..11.sql` sırayla uygulanmış olmalı.
+- `supabase/schema.sql` bir dışa aktarımdır ve yama 9 ve 10'dan ÖNCEDİR (içinde `update_reservation_party`, `booking_override` yok). Gerçek durum için `supabase/dogrulama.sql` çalıştırılır. Yamalar `patch_2..12.sql` sırayla uygulanmış olmalı.
 - Yeni DB değişikliği = yeni `patch_N.sql`; Supabase SQL Editor'da çalıştırılır; Vercel yayını DB'yi değiştirmez.
 
 ## 5. Sorun giderme

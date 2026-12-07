@@ -149,7 +149,7 @@ export default function GizlilikPage() {
           <p className="mt-1">
             Rezervasyon yaptığınız restoran, rezervasyona katılım durumunuzu Gurme sisteminde işaretler. Hesabınızda
             iki rezervasyonunuz “gelmedi” olarak kaydedildiğinde sistem yeni rezervasyon oluşturmanızı otomatik olarak
-            sınırlar. Kısıtlama, Gurme yetkilisi kaldırana kadar sürer.
+            sınırlar. Kısıtlama, son gelmediğiniz rezervasyonun bitişinden itibaren 1 hafta sürer ve süre dolunca kendiliğinden sona erer; Gurme yetkilisi gerekirse daha erken de kaldırabilir.
           </p>
           <p className="mt-2">
             Kısıtlamanın gerekçesi, yeni rezervasyon yapmak istediğinizde ekranda size bildirilir. Kaydın hatalı
@@ -178,8 +178,8 @@ export default function GizlilikPage() {
           <h3 className="text-lg font-bold">6. Saklama ve imha</h3>
           <p className="mt-1">
             Hesap bilgileri, hesap hizmetinin sunulması için gerekli olduğu süre boyunca saklanır. Rezervasyon
-            kayıtları, işlemin kapanmasından itibaren iki yıl boyunca saklanır. “Gelmedi” kayıtları, kısıtlama
-            kaldırılana kadar otomatik değerlendirmede dikkate alınır. Kısıtlama ve itirazın incelenmesi için gerekli
+            kayıtları, işlemin kapanmasından itibaren iki yıl boyunca saklanır. “Gelmedi” kayıtları, iki yıllık saklama
+            süresi boyunca otomatik değerlendirmede dikkate alınır. Kısıtlama ve itirazın incelenmesi için gerekli
             kayıtlar iki yıl boyunca tutulur.
           </p>
           <p className="mt-2">

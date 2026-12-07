@@ -40,6 +40,7 @@ export default function KosullarPage() {
           <li>Rezervasyonunu, slot başlamadan en az 2 saat öncesine kadar iptal edebilir ve kişi sayısını değiştirebilirsin.</li>
           <li>Bu süreden sonra değişiklik için doğrudan restoranla iletişime geçmelisin.</li>
           <li>Restoranlar onaylanmış bir rezervasyonu tek taraflı iptal edemez.</li>
+          <li>Rezervasyonuna gelmezsen restoran bunu “gelmedi” olarak işaretler. İki kez gelmediğinde son gelmediğin slottan itibaren 1 hafta yeni rezervasyon yapamazsın; süre dolunca kısıtlama kendiliğinden kalkar.</li>
         </ul>
       </section>
 

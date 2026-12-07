@@ -221,7 +221,7 @@ function RezervasyonForm() {
             {busy ? "Rezervasyon yapılıyor..." : "Rezervasyonu onayla"}
           </button>
           <p className="text-xs text-gray-600">
-            Rezervasyona 2 saat kalana kadar ücretsiz iptal edebilirsin.
+            Rezervasyona 2 saat kalana kadar ücretsiz iptal edebilirsin. Gelemeyeceksen lütfen iptal et: 2 kez gelmezsen 1 hafta rezervasyon yapamazsın.
           </p>
         </form>
       )}

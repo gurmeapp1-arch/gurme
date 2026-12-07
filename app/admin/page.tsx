@@ -40,6 +40,7 @@ type UserRow = {
   restaurant_name: string | null;
   no_show_count?: number;
   booking_override?: boolean;
+  blocked_until?: string | null;
 };
 type Row = {
   id: string;
@@ -250,6 +251,8 @@ export default function AdminPage() {
   const guests = rows
     .filter((r) => r.status !== "cancelled")
     .reduce((n, r) => n + r.party_size, 0);
+  const blockedNow = (u: UserRow) =>
+    !u.booking_override && !!u.blocked_until && !!now && new Date(u.blocked_until) > now;
   const pending = restaurants.filter((r) => !r.approved).length;
   const sortedRestaurants = [...restaurants].sort(
     (a, b) => Number(a.approved) - Number(b.approved)
@@ -537,10 +540,10 @@ export default function AdminPage() {
                   {(u.no_show_count ?? 0) > 0 && (
                     <p
                       className="mt-0.5 text-xs font-semibold"
-                      style={{ color: (u.no_show_count ?? 0) >= 2 && !u.booking_override ? "#b91c1c" : "#92400e" }}
+                      style={{ color: blockedNow(u) ? "#b91c1c" : "#92400e" }}
                     >
                       {u.no_show_count} kez gelmedi
-                      {(u.no_show_count ?? 0) >= 2 && !u.booking_override ? " · rezervasyon yapamıyor" : ""}
+                      {blockedNow(u) ? ` · ${new Date(u.blocked_until as string).toLocaleDateString("tr-TR")} tarihine kadar rezervasyon yapamıyor` : ""}
                       {u.booking_override ? " · izin verildi" : ""}
                     </p>
                   )}

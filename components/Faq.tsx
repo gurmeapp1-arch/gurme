@@ -9,7 +9,7 @@ const FAQ = [
   },
   {
     q: "Rezervasyonumu iptal edebilir miyim?",
-    a: "Evet. Başlangıç saatine 2 saat kalana kadar Rezervasyonlarım sayfasından iptal edebilirsin. Daha geç kaldıysan restoranı arayıp haber verebilirsin. Gelemeyeceksen iptal etmen, yerin başkasına kalması için önemli.",
+    a: "Evet. Başlangıç saatine 2 saat kalana kadar Rezervasyonlarım sayfasından iptal edebilirsin. Daha geç kaldıysan restoranı arayıp haber verebilirsin. Gelemeyeceksen iptal etmen, yerin başkasına kalması için önemli. Rezervasyonuna 2 kez gelmezsen 1 hafta boyunca yeni rezervasyon yapamazsın.",
   },
   {
     q: "Seçtiğim saat aralığının başladığında da rezervasyon yapabilir miyim?",
