@@ -192,7 +192,7 @@ function RestoranSayfasi() {
           <p className="mt-2 text-gray-600">Şu an açık saat yok.</p>
         ) : (
           <>
-            <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1">
+            <div className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 py-1">
               {days.map((d) => (
                 <button
                   key={d}
