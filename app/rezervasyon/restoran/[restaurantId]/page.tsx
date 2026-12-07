@@ -244,7 +244,7 @@ function RestoranSayfasi() {
                           %{s.discount_percent}
                         </span>
                         {nextChangeText(s.next_discount, s.next_change_at) && (
-                          <p className="mt-1 text-[11px] text-amber-700">
+                          <p className="mt-1 text-xs text-amber-700">
                             {nextChangeText(s.next_discount, s.next_change_at)}
                           </p>
                         )}
