@@ -9,6 +9,7 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
 import { isValidPhone, roleHome } from "@/lib/roles";
+import { KVKK_VERSION } from "@/lib/config";
 
 const DISTRICTS = ["Hisarüstü", "Beşiktaş", "Kadıköy", "Diğer"];
 
@@ -60,7 +61,7 @@ export default function KayitPage() {
     setError("");
     setInfo("");
 
-    if (!kvkk) return setError("Devam etmek için aydınlatma metnini onaylamalısın.");
+    if (!kvkk) return setError("Devam etmek için aydınlatma metnini okuduğunu onaylamalısın.");
     if (form.password.length < 6) return setError("Şifre en az 6 karakter olmalı.");
     if (!isValidPhone(form.phone))
       return setError("Geçerli bir telefon numarası yaz (örn. 0532 123 45 67).");
@@ -80,6 +81,8 @@ export default function KayitPage() {
           category: form.category,
           district: form.district,
           address: form.address.trim(),
+          kvkk_version: KVKK_VERSION,
+          kvkk_ack_at: new Date().toISOString(),
         },
       },
     });
@@ -195,26 +198,23 @@ export default function KayitPage() {
           </>
         )}
 
-        <details className="rounded-lg bg-[#f7f3e8] p-3 text-sm">
-          <summary className="cursor-pointer font-semibold">
-            KVKK Aydınlatma Metni (oku)
-          </summary>
-          <p className="mt-2">
-            Gurme, rezervasyon hizmetini sunmak için ad soyad, telefon ve e-posta
-            bilgilerini işler. Bilgilerin yalnızca rezervasyon yaptığın restoranla
-            ve Gurme yönetimiyle paylaşılır, üçüncü kişilere satılmaz. Bu bir okul
-            projesi kapsamında yürütülen pilot çalışmadır. Verilerinin silinmesi
-            için bize başvurabilirsin.{" "}
-            <Link href="/gizlilik" target="_blank" className="font-semibold underline">
-              Tam metni oku
-            </Link>
-          </p>
-        </details>
+        <p className="rounded-lg bg-[#f7f3e8] p-3 text-sm">
+          Gurme; ad soyad, e-posta ve telefonunu hesabını yönetmek ve rezervasyonunu
+          sağlamak için işler. Rezervasyon yaptığında adın ve telefonun yalnızca o
+          restoranla paylaşılır.{" "}
+          <Link
+            href={role === "restaurant" ? "/gizlilik#restoran" : "/gizlilik#musteri"}
+            target="_blank"
+            className="font-semibold underline"
+          >
+            Aydınlatma metninin tamamını oku
+          </Link>
+        </p>
 
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" checked={kvkk}
             onChange={(e) => setKvkk(e.target.checked)} className="mt-1" />
-          <span>Aydınlatma metnini okudum, kişisel verilerimin işlenmesini kabul ediyorum.</span>
+          <span>Aydınlatma metnini okudum.</span>
         </label>
 
         {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}

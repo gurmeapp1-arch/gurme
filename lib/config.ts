@@ -15,3 +15,8 @@ export function toWhatsAppNumber(phone: string | null | undefined): string | nul
 
 export const whatsAppLink = (number: string, text: string) =>
   `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
+
+// KVKK ve destek başvuruları için iletişim e-postası (gurmeye.com adresi açılınca burası değişir)
+export const CONTACT_EMAIL = "gurmeapp1@gmail.com";
+// Aydınlatma metinlerinin sürümü; kayıt sırasında hesabın bilgisine yazılır
+export const KVKK_VERSION = "1.0 (7 Aralık 2026)";

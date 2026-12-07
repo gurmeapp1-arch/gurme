@@ -96,8 +96,8 @@ export default function KosullarPage() {
         <h2 className="text-lg font-bold">Değişiklikler ve iletişim</h2>
         <p className="mt-1">
           Bu koşulları zaman zaman güncelleyebiliriz; güncel hali bu sayfada yer alır. Sorular için:
-          [İLETİŞİM E-POSTASI]. Uyuşmazlıklarda Türkiye Cumhuriyeti hukuku uygulanır; yetkili mahkemeler
-          [ŞEHİR] mahkemeleri ve icra daireleridir.
+          gurmeapp1@gmail.com. Uyuşmazlıklarda Türkiye Cumhuriyeti hukuku uygulanır; yetkili mahkemeler
+          İstanbul mahkemeleri ve icra daireleridir.
         </p>
       </section>
     </article>
