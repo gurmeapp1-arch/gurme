@@ -32,7 +32,7 @@ Müşteriye dönük metinler indirimin "sakin saat" modelini açıklamaz (bilin�
 
 ## 4. Veritabanı özeti
 Tablolar: profiles, restaurants, slots, reservations, reviews, favorites, restaurant_photos. Görünümler: `slots_public` (müşteriye açık slot listesi, kalan kontenjan hesaplı), `reviews_public`, `restaurant_ratings`. Depolama: `restaurant-images` (herkese okunur, yazma yalnızca restoran sahibi, klasör = restoran id).
-- `supabase/schema.sql` bir dışa aktarımdır ve yama 9 ve 10'dan ÖNCEDİR (içinde `update_reservation_party`, `booking_override` yok). Gerçek durum için `supabase/dogrulama.sql` çalıştırılır. Yamalar `patch_2..12.sql` sırayla uygulanmış olmalı.
+- `supabase/schema.sql` bir dışa aktarımdır ve yama 9 ve 10'dan ÖNCEDİR (içinde `update_reservation_party`, `booking_override` yok). Gerçek durum için `supabase/dogrulama.sql` çalıştırılır. Yamalar `patch_2..13.sql` sırayla uygulanmış olmalı.
 - Yeni DB değişikliği = yeni `patch_N.sql`; Supabase SQL Editor'da çalıştırılır; Vercel yayını DB'yi değiştirmez.
 
 ## 5. Sorun giderme
@@ -45,7 +45,7 @@ Tablolar: profiles, restaurants, slots, reservations, reviews, favorites, restau
 - **Yedek:** Admin > CSV indir (haftada bir). Ücretsiz planda otomatik yedek garantisi doğrulanmadı.
 
 ## 6. Bilinen sınırlar
-- Restoran, rezervasyonu olan slotun tarih/saatini değiştirebilir (kural boşluğu; pilotta kafeye söylenir).
+- (Yama 13 ile kapatıldı) Rezervasyonu olan slotun tarih/saati ve kontenjanı alt sınırı tetikleyiciyle korunur.
 - Rezervasyon bildirimi mükerrer korumasi yalnızca 2 dakikalık zaman kontrolü.
 - `party_size` rezervasyondaki kişi sayısıdır, gerçekte gelen sayı değildir.
 - Gerçek hesap tutarı uygulamada yok (indirim kasada kodla uygulanır).
