@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
 import { saveCsv } from "@/lib/csv";
 import { useNow } from "@/lib/useNow";
+import { toDate } from "@/lib/time";
 
 type Status = "confirmed" | "cancelled" | "attended" | "no_show";
 type Rest = {
@@ -292,7 +293,16 @@ export default function AdminPage() {
               label="Son 7 günde rezervasyon"
               value={now ? rows.filter((x) => new Date(x.created_at).getTime() > now.getTime() - 7 * 86400000).length : 0}
             />
-            <Stat label="Henüz işaretlenmemiş" value={cnt("confirmed")} />
+            <Stat
+              label="İşaretlenmemiş (slotu bitmiş)"
+              value={
+                now
+                  ? rows.filter(
+                      (r) => r.status === "confirmed" && toDate(r.slot.slot_date, r.slot.end_time) <= now
+                    ).length
+                  : 0
+              }
+            />
           </div>
 
           <div className="card">

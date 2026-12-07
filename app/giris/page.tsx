@@ -13,7 +13,7 @@ import { readSource } from "@/lib/source";
 function safeNext(): string | null {
   try {
     const n = new URLSearchParams(window.location.search).get("next");
-    return n && n.startsWith("/") && !n.startsWith("//") ? n : null;
+    return n && n.startsWith("/") && !n.startsWith("//") && !n.includes("\\") ? n : null;
   } catch {
     return null;
   }

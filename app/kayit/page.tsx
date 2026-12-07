@@ -30,7 +30,7 @@ export default function KayitPage() {
     let next: string | null = null;
     try {
       const n = new URLSearchParams(window.location.search).get("next");
-      if (n && n.startsWith("/") && !n.startsWith("//")) next = n;
+      if (n && n.startsWith("/") && !n.startsWith("//") && !n.includes("\\")) next = n;
     } catch {
       /* sessiz geç */
     }
@@ -110,7 +110,7 @@ export default function KayitPage() {
     let next: string | null = null;
     try {
       const n = new URLSearchParams(window.location.search).get("next");
-      if (n && n.startsWith("/") && !n.startsWith("//")) next = n;
+      if (n && n.startsWith("/") && !n.startsWith("//") && !n.includes("\\")) next = n;
     } catch {
       /* sessiz geç */
     }

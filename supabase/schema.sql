@@ -455,6 +455,7 @@ AS $function$
 declare
   rv reservations;
   st timestamptz;
+  en timestamptz;
 begin
   if p_status not in ('attended', 'no_show') then
     raise exception 'Geçersiz durum.';
@@ -468,7 +469,9 @@ begin
     raise exception 'İptal edilmiş rezervasyon işaretlenemez.';
   end if;
 
-  select (s.slot_date + s.start_time) at time zone 'Europe/Istanbul' into st
+  select (s.slot_date + s.start_time) at time zone 'Europe/Istanbul',
+         (s.slot_date + s.end_time) at time zone 'Europe/Istanbul'
+    into st, en
   from slots s join restaurants r on r.id = s.restaurant_id
   where s.id = rv.slot_id and (r.owner_id = auth.uid() or is_admin());
 
@@ -477,6 +480,9 @@ begin
   end if;
   if now() < st then
     raise exception 'Slot başlamadan işaretleme yapılamaz.';
+  end if;
+  if p_status = 'no_show' and now() < en then
+    raise exception 'Gelmedi, slot bittikten sonra işaretlenebilir.';
   end if;
 
   update reservations set status = p_status where id = p_id;

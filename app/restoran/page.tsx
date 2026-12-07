@@ -268,6 +268,8 @@ export default function RestoranPage() {
     if (!s) return null;
     const wa = toWhatsAppNumber(r.phone);
     const started = toDate(s.slot_date, s.start_time) <= now;
+    // "Gelmedi" yalnızca slot bittikten sonra işaretlenebilir (müşteri slot içinde geç gelebilir)
+    const ended = toDate(s.slot_date, s.end_time) <= now;
     const cancelled = r.status === "cancelled";
     return (
       <li
@@ -338,13 +340,17 @@ export default function RestoranPage() {
               >
                 Geldi
               </button>
-              <button
-                onClick={() => mark(r.id, "no_show")}
-                className="btn btn-sm"
-                style={{ background: "#9b2c2c", opacity: r.status === "attended" ? 0.5 : 1 }}
-              >
-                Gelmedi
-              </button>
+              {ended ? (
+                <button
+                  onClick={() => mark(r.id, "no_show")}
+                  className="btn btn-sm"
+                  style={{ background: "#9b2c2c", opacity: r.status === "attended" ? 0.5 : 1 }}
+                >
+                  Gelmedi
+                </button>
+              ) : (
+                <span className="text-xs text-gray-500">Gelmedi: slot bitince</span>
+              )}
             </>
           )}
         </div>
