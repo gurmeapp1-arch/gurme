@@ -12,6 +12,7 @@ import { RatingBadge, Stars } from "@/components/Stars";
 import { PageSpinner } from "@/components/RoleGuard";
 import { dayLabel } from "@/components/RestaurantCard";
 import type { PublicSlot } from "@/components/SlotCard";
+import type { Bundle } from "@/lib/types";
 import CapacityBar from "@/components/CapacityBar";
 import { nextChangeText } from "@/lib/discount";
 import { mapsLink } from "@/lib/maps";
@@ -33,6 +34,7 @@ function RestoranSayfasi() {
   const [reviews, setReviews] = useState<ReviewRow[]>([]);
   const [day, setDay] = useState<string | null>(null);
   const [photos, setPhotos] = useState<string[]>([]);
+  const [bundles, setBundles] = useState<Bundle[]>([]);
   const fav = useFavorites();
 
   useEffect(() => {
@@ -46,6 +48,15 @@ function RestoranSayfasi() {
       .eq("restaurant_id", restaurantId)
       .gte("slot_date", from)
       .then(({ data }) => setSlots((data ?? []) as PublicSlot[]));
+    supabase
+      .from("bundles")
+      .select("id, restaurant_id, name, description, price, valid_text, active")
+      .eq("restaurant_id", restaurantId)
+      .eq("active", true)
+      .order("created_at")
+      .then(({ data, error }) => {
+        if (!error) setBundles((data ?? []) as Bundle[]);
+      });
     supabase
       .from("restaurant_photos")
       .select("url")
@@ -171,6 +182,46 @@ function RestoranSayfasi() {
           )}
         </div>
       </div>
+
+      {bundles.length > 0 && (
+        <section>
+          <h2 className="flex items-center gap-2 text-xl font-extrabold text-gray-900">
+            <span aria-hidden>✨</span> Özel teklifler
+          </h2>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            {bundles.map((b) => (
+              <div
+                key={b.id}
+                className="relative overflow-hidden rounded-2xl p-5 text-white shadow-md"
+                style={{ background: "linear-gradient(135deg,#0a4430 0%,#14664a 100%)" }}
+              >
+                <div
+                  aria-hidden
+                  className="absolute -right-6 -top-6 h-24 w-24 rounded-full opacity-25"
+                  style={{ background: "#ebb035" }}
+                />
+                <div className="relative flex items-end justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-lg font-extrabold leading-tight">{b.name}</p>
+                    {b.description && <p className="mt-1 text-sm text-white/85">{b.description}</p>}
+                    {b.valid_text && (
+                      <span className="mt-3 inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
+                        {b.valid_text}
+                      </span>
+                    )}
+                  </div>
+                  <p className="shrink-0 text-3xl font-extrabold" style={{ color: "#ebb035" }}>
+                    {b.price} ₺
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-gray-500">
+            Rezervasyon kodunu kasada göster, teklifi söylemen yeterli.
+          </p>
+        </section>
+      )}
 
       {photos.length > 0 && (
         <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1">

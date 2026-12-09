@@ -15,6 +15,7 @@ import ProfileEditor from "@/components/restaurant/ProfileEditor";
 import SlotForm from "@/components/restaurant/SlotForm";
 import SlotCopy from "@/components/restaurant/SlotCopy";
 import QrCard from "@/components/restaurant/QrCard";
+import BundleManager from "@/components/restaurant/BundleManager";
 import { fmtDate, fmtShort, hm, istDate, toDate } from "@/lib/time";
 import { toWhatsAppNumber, whatsAppLink } from "@/lib/config";
 import type { Reservation, Restaurant, Review, Slot, Status } from "@/lib/types";
@@ -73,7 +74,7 @@ export default function RestoranPage() {
   const [fresh, setFresh] = useState<Reservation[]>([]);
   const [notifPerm, setNotifPerm] = useState("unsupported");
   const seen = useRef<Set<string> | null>(null);
-  const [tab, setTab] = useState<"rez" | "slot" | "profil" | "qr">("rez");
+  const [tab, setTab] = useState<"rez" | "slot" | "paket" | "profil" | "qr">("rez");
 
   const loadAll = useCallback(async () => {
     if (!user) return;
@@ -406,9 +407,10 @@ export default function RestoranPage() {
     );
   };
 
-  const tabs: { id: "rez" | "slot" | "profil" | "qr"; label: string; badge?: number }[] = [
+  const tabs: { id: "rez" | "slot" | "paket" | "profil" | "qr"; label: string; badge?: number }[] = [
     { id: "rez", label: "Rezervasyonlar", badge: upcomingRes.length },
     { id: "slot", label: "İndirimlerim" },
+    { id: "paket", label: "Özel teklifler" },
     { id: "qr", label: "Tanıtım kartı" },
     { id: "profil", label: "Profil" },
   ];
@@ -678,6 +680,8 @@ export default function RestoranPage() {
           </section>
         </div>
       )}
+
+      {tab === "paket" && <BundleManager restaurantId={restaurant.id} />}
 
       {tab === "qr" && <QrCard restaurantName={restaurant.name} />}
 

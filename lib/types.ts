@@ -45,3 +45,13 @@ export type Review = {
   created_at: string;
   reviewer_name: string;
 };
+
+export type Bundle = {
+  id: string;
+  restaurant_id: string;
+  name: string;
+  description: string | null;
+  price: number;
+  valid_text: string | null;
+  active: boolean;
+};
