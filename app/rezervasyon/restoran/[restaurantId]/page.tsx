@@ -229,8 +229,23 @@ function RestoranSayfasi() {
                   }`}
                 >
                   <div className="min-w-0">
-                    <p className="text-lg font-extrabold leading-tight">{b.name}</p>
-                    {b.description && <p className="mt-1 text-sm text-white/90">{b.description}</p>}
+                    <p
+                      className="text-xs font-extrabold uppercase tracking-[0.18em]"
+                      style={{ color: "#ebb035", textShadow: "0 1px 6px rgba(0,0,0,.5)" }}
+                    >
+                      {b.name}
+                    </p>
+                    {b.description && (
+                      <p
+                        className="mt-1.5 text-xl font-bold italic leading-snug text-white"
+                        style={{
+                          fontFamily: "var(--font-display), Georgia, serif",
+                          textShadow: "0 2px 10px rgba(0,0,0,.55)",
+                        }}
+                      >
+                        {b.description}
+                      </p>
+                    )}
                     {b.valid_text && (
                       <span className="mt-3 inline-block rounded-full bg-white/20 px-3 py-1 text-xs font-semibold">
                         {b.valid_text}
