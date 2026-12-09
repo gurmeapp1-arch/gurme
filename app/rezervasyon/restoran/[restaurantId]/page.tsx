@@ -188,11 +188,13 @@ function RestoranSayfasi() {
           <h2 className="flex items-center gap-2 text-xl font-extrabold text-gray-900">
             <span aria-hidden>✨</span> Özel teklifler
           </h2>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <div className="-mx-4 mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-3 pt-1">
             {bundles.map((b) => (
               <div
                 key={b.id}
-                className="relative overflow-hidden rounded-2xl p-5 text-white shadow-md"
+                className={`relative shrink-0 snap-start overflow-hidden rounded-2xl p-5 text-white shadow-md ${
+                  bundles.length === 1 ? "w-full" : "w-[84%] sm:w-96"
+                }`}
                 style={{
                   background: "linear-gradient(135deg,#0a4430 0%,#14664a 100%)",
                   minHeight: b.image_url ? 176 : undefined,
