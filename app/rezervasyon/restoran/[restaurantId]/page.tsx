@@ -2,7 +2,7 @@
 "use client";
 
 import BackButton from "@/components/BackButton";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
@@ -35,6 +35,8 @@ function RestoranSayfasi() {
   const [day, setDay] = useState<string | null>(null);
   const [photos, setPhotos] = useState<string[]>([]);
   const [bundles, setBundles] = useState<Bundle[]>([]);
+  const [bIdx, setBIdx] = useState(0);
+  const bundleScroller = useRef<HTMLDivElement>(null);
   const fav = useFavorites();
 
   useEffect(() => {
@@ -188,13 +190,18 @@ function RestoranSayfasi() {
           <h2 className="flex items-center gap-2 text-xl font-extrabold text-gray-900">
             <span aria-hidden>✨</span> Özel teklifler
           </h2>
-          <div className="-mx-4 mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-3 pt-1">
+          <div
+            ref={bundleScroller}
+            onScroll={(e) => {
+              const el = e.currentTarget;
+              setBIdx(Math.round(el.scrollLeft / (el.clientWidth + 12)));
+            }}
+            className="mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
             {bundles.map((b) => (
               <div
                 key={b.id}
-                className={`relative shrink-0 snap-start overflow-hidden rounded-2xl p-5 text-white shadow-md ${
-                  bundles.length === 1 ? "w-full" : "w-[84%] sm:w-96"
-                }`}
+                className="relative w-full shrink-0 snap-center overflow-hidden rounded-2xl p-5 text-white shadow-md"
                 style={{
                   background: "linear-gradient(135deg,#0a4430 0%,#14664a 100%)",
                   minHeight: b.image_url ? 176 : undefined,
@@ -261,6 +268,26 @@ function RestoranSayfasi() {
               </div>
             ))}
           </div>
+          {bundles.length > 1 && (
+            <div className="mt-2 flex items-center justify-center gap-2" aria-label="Teklif seçici">
+              {bundles.map((b, i) => (
+                <button
+                  key={b.id}
+                  type="button"
+                  aria-label={`${i + 1}. teklif`}
+                  onClick={() => {
+                    const el = bundleScroller.current;
+                    if (el) el.scrollTo({ left: i * (el.clientWidth + 12), behavior: "smooth" });
+                  }}
+                  className="h-2.5 rounded-full transition-all"
+                  style={{
+                    width: bIdx === i ? 22 : 10,
+                    background: bIdx === i ? "#0a4430" : "#cfd8d3",
+                  }}
+                />
+              ))}
+            </div>
+          )}
           <p className="mt-2 text-xs text-gray-500">
             Paketler isteğe bağlıdır: rezervasyonunla birlikte kullanabilirsin. Kullanmasan da rezervasyon indirimin geçerli olur. Her ikisi için de kasada kodunu göstermen yeterli.
           </p>
