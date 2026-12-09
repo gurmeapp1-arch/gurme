@@ -50,7 +50,7 @@ function RestoranSayfasi() {
       .then(({ data }) => setSlots((data ?? []) as PublicSlot[]));
     supabase
       .from("bundles")
-      .select("id, restaurant_id, name, description, price, valid_text, active")
+      .select("*")
       .eq("restaurant_id", restaurantId)
       .eq("active", true)
       .order("created_at")
@@ -193,19 +193,46 @@ function RestoranSayfasi() {
               <div
                 key={b.id}
                 className="relative overflow-hidden rounded-2xl p-5 text-white shadow-md"
-                style={{ background: "linear-gradient(135deg,#0a4430 0%,#14664a 100%)" }}
+                style={{
+                  background: "linear-gradient(135deg,#0a4430 0%,#14664a 100%)",
+                  minHeight: b.image_url ? 176 : undefined,
+                }}
               >
+                {b.image_url ? (
+                  <>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={b.image_url}
+                      alt=""
+                      loading="lazy"
+                      className="absolute inset-0 h-full w-full object-cover"
+                    />
+                    <div
+                      aria-hidden
+                      className="absolute inset-0"
+                      style={{
+                        background:
+                          "linear-gradient(to top, rgba(10,68,48,.95) 0%, rgba(10,68,48,.55) 55%, rgba(10,68,48,.15) 100%)",
+                      }}
+                    />
+                  </>
+                ) : (
+                  <div
+                    aria-hidden
+                    className="absolute -right-6 -top-6 h-24 w-24 rounded-full opacity-25"
+                    style={{ background: "#ebb035" }}
+                  />
+                )}
                 <div
-                  aria-hidden
-                  className="absolute -right-6 -top-6 h-24 w-24 rounded-full opacity-25"
-                  style={{ background: "#ebb035" }}
-                />
-                <div className="relative flex items-end justify-between gap-3">
+                  className={`relative flex items-end justify-between gap-3 ${
+                    b.image_url ? "h-full min-h-[136px]" : ""
+                  }`}
+                >
                   <div className="min-w-0">
                     <p className="text-lg font-extrabold leading-tight">{b.name}</p>
-                    {b.description && <p className="mt-1 text-sm text-white/85">{b.description}</p>}
+                    {b.description && <p className="mt-1 text-sm text-white/90">{b.description}</p>}
                     {b.valid_text && (
-                      <span className="mt-3 inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
+                      <span className="mt-3 inline-block rounded-full bg-white/20 px-3 py-1 text-xs font-semibold">
                         {b.valid_text}
                       </span>
                     )}

@@ -3,11 +3,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import ConfirmButton from "@/components/ConfirmButton";
+import ImageUpload from "@/components/ImageUpload";
+import { removeImageByUrl } from "@/lib/image";
 import type { Bundle } from "@/lib/types";
 
 export default function BundleManager({ restaurantId }: { restaurantId: string }) {
   const [list, setList] = useState<Bundle[] | null>(null);
   const [form, setForm] = useState({ name: "", description: "", price: "", valid_text: "" });
+  const [image, setImage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -45,10 +48,12 @@ export default function BundleManager({ restaurantId }: { restaurantId: string }
       description: form.description.trim() || null,
       price,
       valid_text: form.valid_text.trim() || null,
+      ...(image ? { image_url: image } : {}),
     });
     setBusy(false);
     if (error) return setMsg({ ok: false, text: "Paket eklenemedi: " + error.message });
     setForm({ name: "", description: "", price: "", valid_text: "" });
+    setImage(null);
     setMsg({ ok: true, text: "Paket eklendi, müşteriler hemen görür." });
     await load();
   }
@@ -59,9 +64,18 @@ export default function BundleManager({ restaurantId }: { restaurantId: string }
     await load();
   }
 
-  async function remove(id: string) {
+  async function setBundleImage(b: Bundle, url: string) {
+    const { error } = await supabase.from("bundles").update({ image_url: url }).eq("id", b.id);
+    if (error) throw new Error("Kaydedilemedi: " + error.message);
+    await removeImageByUrl(b.image_url);
+    await load();
+  }
+
+  async function remove(b: Bundle) {
+    const id = b.id;
     const { error } = await supabase.from("bundles").delete().eq("id", id);
     if (error) return setMsg({ ok: false, text: "Silinemedi: " + error.message });
+    await removeImageByUrl(b.image_url);
     await load();
   }
 
@@ -119,6 +133,14 @@ export default function BundleManager({ restaurantId }: { restaurantId: string }
             />
           </div>
         </div>
+        <ImageUpload
+          label="Fotoğraf (isteğe bağlı)"
+          hint="Paketin fotoğrafı teklif kartında arka plan olur. Yemeğin yakın çekimi iyi görünür."
+          kind="bundle"
+          restaurantId={restaurantId}
+          value={image}
+          onSaved={async (url) => setImage(url)}
+        />
         {msg && (
           <p
             className={`rounded-lg p-3 text-sm ${
@@ -159,7 +181,16 @@ export default function BundleManager({ restaurantId }: { restaurantId: string }
                     {b.active ? "Yayında" : "Kapalı"}
                   </span>
                 </div>
-                <div className="mt-2 flex flex-wrap items-center gap-4">
+                <div className="mt-3">
+                  <ImageUpload
+                    label="Fotoğraf"
+                    kind="bundle"
+                    restaurantId={restaurantId}
+                    value={b.image_url ?? null}
+                    onSaved={(url) => setBundleImage(b, url)}
+                  />
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-4">
                   <button
                     type="button"
                     onClick={() => toggle(b)}
@@ -170,7 +201,7 @@ export default function BundleManager({ restaurantId }: { restaurantId: string }
                   <ConfirmButton
                     label="Sil"
                     question="Paket silinsin mi?"
-                    onConfirm={() => remove(b.id)}
+                    onConfirm={() => remove(b)}
                     className="text-sm text-red-700 underline"
                   />
                 </div>

@@ -14,7 +14,7 @@ export default function ImageUpload({
   label: string;
   hint?: string;
   value: string | null;
-  kind: "cover" | "logo";
+  kind: "cover" | "logo" | "bundle";
   restaurantId: string;
   onSaved: (url: string) => Promise<void>;
 }) {

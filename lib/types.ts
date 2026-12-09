@@ -53,5 +53,6 @@ export type Bundle = {
   description: string | null;
   price: number;
   valid_text: string | null;
+  image_url?: string | null;
   active: boolean;
 };

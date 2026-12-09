@@ -32,7 +32,7 @@ Müşteriye dönük metinler indirimin "sakin saat" modelini açıklamaz (bilin�
 
 ## 4. Veritabanı özeti
 Tablolar: profiles, restaurants, slots, reservations, reviews, favorites, restaurant_photos, bundles (özel teklifler, yama 14; yalnızca vitrin, rezervasyona bağlı değil). Görünümler: `slots_public` (müşteriye açık slot listesi, kalan kontenjan hesaplı), `reviews_public`, `restaurant_ratings`. Depolama: `restaurant-images` (herkese okunur, yazma yalnızca restoran sahibi, klasör = restoran id).
-- `supabase/schema.sql` bir dışa aktarımdır ve yama 9 ve 10'dan ÖNCEDİR (içinde `update_reservation_party`, `booking_override` yok). Gerçek durum için `supabase/dogrulama.sql` çalıştırılır. Yamalar `patch_2..14.sql` sırayla uygulanmış olmalı.
+- `supabase/schema.sql` bir dışa aktarımdır ve yama 9 ve 10'dan ÖNCEDİR (içinde `update_reservation_party`, `booking_override` yok). Gerçek durum için `supabase/dogrulama.sql` çalıştırılır. Yamalar `patch_2..15.sql` sırayla uygulanmış olmalı.
 - Yeni DB değişikliği = yeni `patch_N.sql`; Supabase SQL Editor'da çalıştırılır; Vercel yayını DB'yi değiştirmez.
 
 ## 5. Sorun giderme
