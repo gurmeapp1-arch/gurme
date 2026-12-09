@@ -6,6 +6,7 @@ import { RatingBadge } from "@/components/Stars";
 import { hm, istDate, toDate } from "@/lib/time";
 import type { PublicSlot } from "@/components/SlotCard";
 import HeartButton from "@/components/HeartButton";
+import { useOfferRestaurants } from "@/lib/useOffers";
 
 export type RestaurantGroup = {
   id: string;
@@ -68,6 +69,7 @@ export default function RestaurantCard({
   favorite?: boolean;
   onToggleFavorite?: () => void;
 }) {
+  const offers = useOfferRestaurants();
   const next = g.slots[0];
   const maxDiscount = Math.max(...g.slots.map((s) => s.discount_percent));
   const days = new Set(g.slots.map((s) => s.slot_date)).size;
@@ -114,6 +116,11 @@ export default function RestaurantCard({
           <span className="rounded-full bg-[#dff3e6] px-3 py-1 text-sm font-bold text-[#0a4430]">
             %{maxDiscount} indirim
           </span>
+          {offers.has(g.id) && (
+            <span className="rounded-full bg-[#fdf0cf] px-3 py-1 text-sm font-bold text-[#8a5a00]">
+              ✨ Özel teklif
+            </span>
+          )}
           <span className="text-xs text-gray-500">
             {g.slots.length} saat · {days} gün
           </span>
