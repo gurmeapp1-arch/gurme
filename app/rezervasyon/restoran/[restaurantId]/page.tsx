@@ -245,7 +245,7 @@ function RestoranSayfasi() {
             ))}
           </div>
           <p className="mt-2 text-xs text-gray-500">
-            Rezervasyon kodunu kasada göster, teklifi söylemen yeterli.
+            Paketler isteğe bağlıdır: rezervasyonunla birlikte kullanabilirsin. Kullanmasan da rezervasyon indirimin geçerli olur. Her ikisi için de kasada kodunu göstermen yeterli.
           </p>
         </section>
       )}
