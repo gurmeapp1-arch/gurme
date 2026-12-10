@@ -11,6 +11,10 @@ export default function BundleManager({ restaurantId }: { restaurantId: string }
   const [list, setList] = useState<Bundle[] | null>(null);
   const [form, setForm] = useState({ name: "", description: "", price: "", valid_text: "" });
   const [image, setImage] = useState<string | null>(null);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [draft, setDraft] = useState({ name: "", description: "", price: "", valid_text: "" });
+  const [editBusy, setEditBusy] = useState(false);
+  const [editErr, setEditErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -55,6 +59,39 @@ export default function BundleManager({ restaurantId }: { restaurantId: string }
     setForm({ name: "", description: "", price: "", valid_text: "" });
     setImage(null);
     setMsg({ ok: true, text: "Paket eklendi, müşteriler hemen görür." });
+    await load();
+  }
+
+  function startEdit(b: Bundle) {
+    setEditErr("");
+    setEditId(b.id);
+    setDraft({
+      name: b.name,
+      description: b.description ?? "",
+      price: String(b.price),
+      valid_text: b.valid_text ?? "",
+    });
+  }
+
+  async function saveEdit(b: Bundle) {
+    setEditErr("");
+    const price = Math.round(Number(draft.price));
+    if (!draft.name.trim()) return setEditErr("Paketin adını yaz.");
+    if (!(price >= 1 && price <= 99999)) return setEditErr("Fiyatı TL olarak yaz (örnek: 180).");
+    setEditBusy(true);
+    const { error } = await supabase
+      .from("bundles")
+      .update({
+        name: draft.name.trim(),
+        description: draft.description.trim() || null,
+        price,
+        valid_text: draft.valid_text.trim() || null,
+      })
+      .eq("id", b.id);
+    setEditBusy(false);
+    if (error) return setEditErr("Kaydedilemedi: " + error.message);
+    setEditId(null);
+    setMsg({ ok: true, text: "Teklif güncellendi, müşteriler yeni halini görür." });
     await load();
   }
 
@@ -165,6 +202,63 @@ export default function BundleManager({ restaurantId }: { restaurantId: string }
           <ul className="space-y-2">
             {list.map((b) => (
               <li key={b.id} className="rounded-xl bg-white p-4 ring-1 ring-gray-200">
+                {editId === b.id ? (
+                  <div className="space-y-3">
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className="label">Paketin adı</label>
+                        <input
+                          className="input"
+                          maxLength={60}
+                          value={draft.name}
+                          onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+                        />
+                      </div>
+                      <div>
+                        <label className="label">Fiyat (TL)</label>
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          className="input"
+                          min={1}
+                          value={draft.price}
+                          onChange={(e) => setDraft({ ...draft, price: e.target.value })}
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="label">İçeriği</label>
+                        <input
+                          className="input"
+                          maxLength={160}
+                          value={draft.description}
+                          onChange={(e) => setDraft({ ...draft, description: e.target.value })}
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="label">Ne zaman geçerli?</label>
+                        <input
+                          className="input"
+                          maxLength={60}
+                          value={draft.valid_text}
+                          onChange={(e) => setDraft({ ...draft, valid_text: e.target.value })}
+                        />
+                      </div>
+                    </div>
+                    {editErr && <p className="rounded-lg bg-red-50 p-2 text-sm text-red-700">{editErr}</p>}
+                    <div className="flex items-center gap-3">
+                      <button type="button" onClick={() => saveEdit(b)} className="btn btn-sm" disabled={editBusy}>
+                        {editBusy ? "Kaydediliyor..." : "Kaydet"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditId(null)}
+                        className="text-sm text-gray-600 underline"
+                      >
+                        Vazgeç
+                      </button>
+                    </div>
+                  </div>
+                ) : (
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <p className="font-bold text-gray-900">
@@ -181,6 +275,7 @@ export default function BundleManager({ restaurantId }: { restaurantId: string }
                     {b.active ? "Yayında" : "Kapalı"}
                   </span>
                 </div>
+                )}
                 <div className="mt-3">
                   <ImageUpload
                     label="Fotoğraf"
@@ -191,6 +286,15 @@ export default function BundleManager({ restaurantId }: { restaurantId: string }
                   />
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-4">
+                  {editId !== b.id && (
+                    <button
+                      type="button"
+                      onClick={() => startEdit(b)}
+                      className="text-sm font-semibold text-[#14664a] underline"
+                    >
+                      Düzenle
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => toggle(b)}
