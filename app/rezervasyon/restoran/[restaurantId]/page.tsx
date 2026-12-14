@@ -350,7 +350,14 @@ function RestoranSayfasi() {
                         {hm(s.start_time)}–{hm(s.end_time)}
                       </p>
                       {isBundle && (
-                        <p className="text-sm font-semibold text-[#0a4430]">{s.bundle_name}</p>
+                        <>
+                          <p className="text-sm font-semibold text-[#0a4430]">{s.bundle_name}</p>
+                          {s.bundle_description && (
+                            <p className="mt-0.5 max-w-[220px] text-sm text-gray-600">
+                              {s.bundle_description}
+                            </p>
+                          )}
+                        </>
                       )}
                       <div className="mt-1.5 w-36">
                         <CapacityBar booked={s.capacity - s.remaining} capacity={s.capacity} />

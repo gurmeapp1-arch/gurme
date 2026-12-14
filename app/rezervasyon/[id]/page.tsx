@@ -41,6 +41,7 @@ type PublicSlot = {
   bundle_id?: string | null;
   bundle_name?: string | null;
   bundle_price?: number | null;
+  bundle_description?: string | null;
 };
 
 const hm = (t: string) => t.slice(0, 5);
@@ -182,11 +183,16 @@ function RezervasyonForm() {
           {dateText} · {hm(slot.start_time)}–{hm(slot.end_time)}
         </p>
         {slot.bundle_id ? (
-          <p className="mt-1">
-            <span className="rounded-full bg-[#ebb035] px-3 py-1 font-bold text-[#0a4430]">
-              {slot.bundle_name} · {slot.bundle_price} ₺
-            </span>
-          </p>
+          <>
+            <p className="mt-1">
+              <span className="rounded-full bg-[#ebb035] px-3 py-1 font-bold text-[#0a4430]">
+                {slot.bundle_name} · {slot.bundle_price} ₺
+              </span>
+            </p>
+            {slot.bundle_description && (
+              <p className="mt-2 text-sm text-gray-700">{slot.bundle_description}</p>
+            )}
+          </>
         ) : (
           <>
             <p className="mt-1">
