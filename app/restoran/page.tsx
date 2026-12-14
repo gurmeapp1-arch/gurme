@@ -111,15 +111,20 @@ export default function RestoranPage() {
     setSlots(slotList);
     setBundles((bl ?? []) as Bundle[]);
 
-    let rvList: Reservation[] = [];
-    if (slotList.length > 0) {
-      const { data: rv } = await supabase
-        .from("reservations")
-        .select("id, code, slot_id, party_size, discount_percent, bundle_price, reservation_name, phone, status")
-        .in("slot_id", slotList.map((x) => x.id))
-        .order("created_at");
-      rvList = (rv ?? []) as Reservation[];
-    }
+    // Not: slot_id listesiyle .in(...) filtrelemek yerine restoranın slotlarına
+    // join ile bağlanıyoruz. Uzun süre açık kalan restoranlarda (haftalık
+    // tekrarla ile yüzlerce slot birikebiliyor) .in() filtresi URL'yi çok
+    // uzatıp isteğin 400 ile reddedilmesine (ve rezervasyonların sessizce boş
+    // görünmesine) yol açıyordu.
+    const { data: rv, error: rvErr } = await supabase
+      .from("reservations")
+      .select(
+        "id, code, slot_id, party_size, discount_percent, bundle_price, reservation_name, phone, status, slots!inner(restaurant_id)"
+      )
+      .eq("slots.restaurant_id", rest.id)
+      .order("created_at");
+    if (rvErr) setMsg(rvErr.message);
+    const rvList = (rv ?? []) as unknown as Reservation[];
     setReservations(rvList);
 
     // Yeni rezervasyon geldi mi? (ilk yüklemede sadece mevcutları kaydet)
