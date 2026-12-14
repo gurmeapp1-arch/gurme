@@ -21,6 +21,7 @@ export default function SlotForm({
   onCreated: () => Promise<void>;
 }) {
   const now = useNow();
+  const [mode, setMode] = useState<"indirim" | "paket">("indirim");
   const [form, setForm] = useState({
     slot_date: "",
     start_time: "14:00",
@@ -32,9 +33,7 @@ export default function SlotForm({
   const [repeat, setRepeat] = useState(false);
   const [days, setDays] = useState<number[]>([]);
   const [weeks, setWeeks] = useState("4");
-  const [openBundle, setOpenBundle] = useState(false);
   const [bundleId, setBundleId] = useState("");
-  const [bundleCapacity, setBundleCapacity] = useState("10");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -58,22 +57,17 @@ export default function SlotForm({
     e.preventDefault();
     setMsg(null);
 
+    const isBundle = mode === "paket";
     const discount = Number(form.discount_percent);
     const capacity = Number(form.capacity);
     if (form.end_time <= form.start_time)
       return setMsg({ ok: false, text: "Bitiş saati, başlangıç saatinden sonra olmalı." });
-    if (!(discount >= 5 && discount <= 70))
+    if (!isBundle && !(discount >= 5 && discount <= 70))
       return setMsg({ ok: false, text: "İndirim oranı %5 ile %70 arasında olmalı." });
+    if (isBundle && !bundleId) return setMsg({ ok: false, text: "Hangi paketi açacağını seç." });
     if (!(capacity >= 1)) return setMsg({ ok: false, text: "Kontenjan en az 1 kişi olmalı." });
     if (repeat && days.length === 0)
       return setMsg({ ok: false, text: "Tekrar için en az bir gün seç." });
-
-    let bundleCap = 0;
-    if (openBundle) {
-      if (!bundleId) return setMsg({ ok: false, text: "Hangi paketi açacağını seç." });
-      bundleCap = Number(bundleCapacity);
-      if (!(bundleCap >= 1)) return setMsg({ ok: false, text: "Paket için kontenjan en az 1 kişi olmalı." });
-    }
 
     // Hangi tarihlerde slot açılacak?
     let dates: string[] = [form.slot_date];
@@ -86,26 +80,36 @@ export default function SlotForm({
       }
     }
 
-    // Geçmiş olanları ve zaten var olanları ayıkla. Bundle saati, aynı saatteki
-    // indirim slotuyla çakışabilir: dedupe anahtarına paket kimliğini de katıyoruz.
+    // Geçmiş olanları ve zaten var olanları ayıkla. Bir paket saati, aynı
+    // restoranın aynı saatteki indirim slotuyla çakışabilir (iki ayrı satır
+    // olduğu için dedupe anahtarına paket kimliğini de katıyoruz).
     const nowDate = new Date();
     const exists = new Set(
       existing.map((s) => `${s.slot_date}|${hm(s.start_time)}|${s.bundle_id ?? ""}`)
     );
     let past = 0;
     let dup = 0;
-    let bundlePast = 0;
-    let bundleDup = 0;
     const rows = [];
-    const bundleRows = [];
     for (const d of dates) {
       if (toDate(d, form.end_time) <= nowDate) {
         past++;
-        if (openBundle) bundlePast++;
         continue;
       }
-      if (exists.has(`${d}|${form.start_time}|`)) {
+      const key = `${d}|${form.start_time}|${isBundle ? bundleId : ""}`;
+      if (exists.has(key)) {
         dup++;
+        continue;
+      }
+      if (isBundle) {
+        rows.push({
+          restaurant_id: restaurantId,
+          slot_date: d,
+          start_time: form.start_time,
+          end_time: form.end_time,
+          discount_percent: 0,
+          capacity,
+          bundle_id: bundleId,
+        });
       } else {
         const hoursAway = (toDate(d, form.start_time).getTime() - nowDate.getTime()) / 3600000;
         const st = steps
@@ -122,48 +126,27 @@ export default function SlotForm({
           capacity,
         });
       }
-      if (openBundle) {
-        if (exists.has(`${d}|${form.start_time}|${bundleId}`)) {
-          bundleDup++;
-        } else {
-          bundleRows.push({
-            restaurant_id: restaurantId,
-            slot_date: d,
-            start_time: form.start_time,
-            end_time: form.end_time,
-            discount_percent: 0,
-            capacity: bundleCap,
-            bundle_id: bundleId,
-          });
-        }
-      }
     }
 
-    if (rows.length === 0 && bundleRows.length === 0)
+    if (rows.length === 0)
       return setMsg({
         ok: false,
-        text: dup > 0 || bundleDup > 0 ? "Bu saatlerde zaten slotun var." : "Geçmiş bir saat için slot açamazsın.",
+        text: dup > 0 ? "Bu saatte zaten bu türde bir slotun var." : "Geçmiş bir saat için slot açamazsın.",
       });
-    if (rows.length + bundleRows.length > MAX_SLOTS)
+    if (rows.length > MAX_SLOTS)
       return setMsg({ ok: false, text: `Tek seferde en fazla ${MAX_SLOTS} slot açılabilir.` });
 
     setBusy(true);
-    const { error } = await supabase.from("slots").insert([...rows, ...bundleRows]);
+    const { error } = await supabase.from("slots").insert(rows);
     setBusy(false);
     if (error) return setMsg({ ok: false, text: "Slot açılamadı: " + error.message });
 
-    const notes = [
-      dup ? `${dup} indirim zaten vardı` : "",
-      past ? `${past} tanesi geçmişte kaldı` : "",
-      bundleRows.length ? `${bundleRows.length} paket saati açıldı` : "",
-      bundleDup ? `${bundleDup} paket saati zaten vardı` : "",
-      bundlePast && !past ? `${bundlePast} paket saati geçmişte kaldı` : "",
-    ]
+    const notes = [dup ? `${dup} tanesi zaten vardı` : "", past ? `${past} tanesi geçmişte kaldı` : ""]
       .filter(Boolean)
       .join(", ");
     setMsg({
       ok: true,
-      text: `${rows.length} slot açıldı${notes ? " (" + notes + ")" : ""}.`,
+      text: `${rows.length} ${isBundle ? "paket saati" : "slot"} açıldı${notes ? " (" + notes + ")" : ""}.`,
     });
     await onCreated();
   }
@@ -171,9 +154,43 @@ export default function SlotForm({
   return (
     <form onSubmit={submit} className="space-y-4 rounded-xl bg-white p-5 ring-1 ring-gray-200">
       <div>
-        <h2 className="text-lg font-bold text-gray-900">Yeni indirim aç</h2>
-        <p className="text-sm text-gray-500">Sakin saatini seç, indirim oranını yaz. Müşteriler hemen görür.</p>
+        <h2 className="text-lg font-bold text-gray-900">
+          {mode === "paket" ? "Yeni paket saati aç" : "Yeni indirim aç"}
+        </h2>
+        <p className="text-sm text-gray-500">
+          {mode === "paket"
+            ? "Bir paketin rezervasyon alabileceği saati ve kontenjanı aç. Müşteriler hemen görür."
+            : "Sakin saatini seç, indirim oranını yaz. Müşteriler hemen görür."}
+        </p>
       </div>
+
+      {bundles.length > 0 && (
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => setMode("indirim")}
+            className={`flex-1 rounded-xl px-3 py-2 text-sm font-bold ring-1 ${
+              mode === "indirim"
+                ? "bg-[#0a4430] text-white ring-[#0a4430]"
+                : "bg-white text-gray-700 ring-gray-300"
+            }`}
+          >
+            İndirim
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode("paket")}
+            className={`flex-1 rounded-xl px-3 py-2 text-sm font-bold ring-1 ${
+              mode === "paket"
+                ? "bg-[#0a4430] text-white ring-[#0a4430]"
+                : "bg-white text-gray-700 ring-gray-300"
+            }`}
+          >
+            Paket
+          </button>
+        </div>
+      )}
+
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className="label">{repeat ? "Başlangıç tarihi" : "Tarih"}</label>
@@ -208,18 +225,33 @@ export default function SlotForm({
             />
           </div>
         </div>
-        <div>
-          <label className="label">{steps ? "Başlangıç indirimi (%)" : "İndirim oranı (%)"}</label>
-          <input
-            type="number"
-            className="input"
-            required
-            min={5}
-            max={70}
-            value={form.discount_percent}
-            onChange={(e) => set("discount_percent", e.target.value)}
-          />
-        </div>
+
+        {mode === "paket" ? (
+          <div>
+            <label className="label">Hangi paket?</label>
+            <select className="input" value={bundleId} onChange={(e) => setBundleId(e.target.value)}>
+              <option value="">Seç...</option>
+              {bundles.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name} · {b.price} ₺
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : (
+          <div>
+            <label className="label">{steps ? "Başlangıç indirimi (%)" : "İndirim oranı (%)"}</label>
+            <input
+              type="number"
+              className="input"
+              required
+              min={5}
+              max={70}
+              value={form.discount_percent}
+              onChange={(e) => set("discount_percent", e.target.value)}
+            />
+          </div>
+        )}
         <div>
           <label className="label">Kaç kişilik yer?</label>
           <input
@@ -233,72 +265,37 @@ export default function SlotForm({
         </div>
       </div>
 
-      <div className="rounded-xl bg-gray-50 p-4">
-        <label className="flex cursor-pointer items-center gap-2 font-semibold">
-          <input
-            type="checkbox"
-            checked={steps}
-            onChange={(e) => setSteps(e.target.checked)}
-          />
-          İndirim zamanla azalsın
-        </label>
-        {steps && (
-          <p className="mt-2 text-xs text-gray-600">
-            Sadece başlangıç indirimini yaz, sistem slota yaklaştıkça iki kez düşürür.
-            {Number(form.discount_percent) >= 5 &&
-              (() => {
-                const t = autoSteps(Number(form.discount_percent), 72);
-                return ` Örnek: %${t.far} → %${t.mid} → %${t.base}.`;
-              })()}{" "}
-            Müşteri, rezervasyon yaptığı andaki oranı alır.
-          </p>
-        )}
-      </div>
-
-      {bundles.length > 0 && (
+      {mode === "indirim" && (
         <div className="rounded-xl bg-gray-50 p-4">
           <label className="flex cursor-pointer items-center gap-2 font-semibold">
             <input
               type="checkbox"
-              checked={openBundle}
-              onChange={(e) => setOpenBundle(e.target.checked)}
+              checked={steps}
+              onChange={(e) => setSteps(e.target.checked)}
             />
-            Bu saatte bir paket de aç
+            İndirim zamanla azalsın
           </label>
-          {openBundle && (
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              <div>
-                <label className="label">Hangi paket?</label>
-                <select
-                  className="input"
-                  value={bundleId}
-                  onChange={(e) => setBundleId(e.target.value)}
-                >
-                  <option value="">Seç...</option>
-                  {bundles.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name} · {b.price} ₺
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="label">Paket için kaç kişilik yer?</label>
-                <input
-                  type="number"
-                  className="input"
-                  min={1}
-                  value={bundleCapacity}
-                  onChange={(e) => setBundleCapacity(e.target.value)}
-                />
-              </div>
-              <p className="text-xs text-gray-600 sm:col-span-2">
-                Paket, yukarıdaki tarih ve saatte, yukarıdaki indirimle aynı anda ayrı bir
-                rezervasyon olarak açılır. Müşteri ikisinden birini seçip rezervasyon yapar.
-              </p>
-            </div>
+          {steps && (
+            <p className="mt-2 text-xs text-gray-600">
+              Sadece başlangıç indirimini yaz, sistem slota yaklaştıkça iki kez düşürür.
+              {Number(form.discount_percent) >= 5 &&
+                (() => {
+                  const t = autoSteps(Number(form.discount_percent), 72);
+                  return ` Örnek: %${t.far} → %${t.mid} → %${t.base}.`;
+                })()}{" "}
+              Müşteri, rezervasyon yaptığı andaki oranı alır.
+            </p>
           )}
         </div>
+      )}
+
+      {mode === "paket" && (
+        <p className="rounded-xl bg-gray-50 p-4 text-xs text-gray-600">
+          Bu, normal indirim slotlarından ayrı, kendi kontenjanı olan bir rezervasyon saatidir.
+          Aynı saatte bir de indirim açmak istersen, modu &quot;İndirim&quot;e çevirip aynı tarih ve
+          saatle tekrar aç — ikisi ayrı satırlar olduğu için çakışmaz, müşteri hangisini isterse onu
+          seçer.
+        </p>
       )}
 
       <details className="rounded-xl bg-gray-50 p-4">
@@ -366,7 +363,7 @@ export default function SlotForm({
       )}
 
       <button className="btn btn-gold" disabled={busy}>
-        {busy ? "Açılıyor..." : "İndirimi yayınla"}
+        {busy ? "Açılıyor..." : mode === "paket" ? "Paketi yayınla" : "İndirimi yayınla"}
       </button>
     </form>
   );
