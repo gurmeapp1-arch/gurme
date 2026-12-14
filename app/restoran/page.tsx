@@ -174,6 +174,31 @@ export default function RestoranPage() {
   const [q, setQ] = useState("");
   const [capError, setCapError] = useState<{ id: string; text: string } | null>(null);
   const [capEdit, setCapEdit] = useState<{ id: string; value: string; booked: number } | null>(null);
+  const [timeEdit, setTimeEdit] = useState<{
+    id: string;
+    slot_date: string;
+    start_time: string;
+    end_time: string;
+  } | null>(null);
+  const [timeError, setTimeError] = useState<{ id: string; text: string } | null>(null);
+  const [timeBusy, setTimeBusy] = useState(false);
+
+  async function saveTime() {
+    if (!timeEdit) return;
+    const { id, slot_date, start_time, end_time } = timeEdit;
+    setTimeError(null);
+    if (end_time <= start_time)
+      return setTimeError({ id, text: "Bitiş saati, başlangıç saatinden sonra olmalı." });
+    setTimeBusy(true);
+    const { error } = await supabase
+      .from("slots")
+      .update({ slot_date, start_time, end_time })
+      .eq("id", id);
+    setTimeBusy(false);
+    if (error) return setTimeError({ id, text: error.message });
+    setTimeEdit(null);
+    loadAll();
+  }
 
   async function saveCapacity() {
     if (!capEdit) return;
@@ -618,10 +643,79 @@ export default function RestoranPage() {
                               className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
                             >
                               <div className="min-w-[140px]">
-                                <p className="text-lg font-bold">
-                                  {hm(s.start_time)}–{hm(s.end_time)}
-                                </p>
-                                <p className="text-sm text-gray-500">{stepsText(s)} indirim</p>
+                                {timeEdit?.id === s.id ? (
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <input
+                                      type="date"
+                                      className="input"
+                                      style={{ width: "9.5rem" }}
+                                      min={now ? istDate(now) : undefined}
+                                      value={timeEdit.slot_date}
+                                      onChange={(e) => setTimeEdit({ ...timeEdit, slot_date: e.target.value })}
+                                      aria-label="Yeni tarih"
+                                    />
+                                    <input
+                                      type="time"
+                                      className="input"
+                                      style={{ width: "6.5rem" }}
+                                      value={timeEdit.start_time}
+                                      onChange={(e) => setTimeEdit({ ...timeEdit, start_time: e.target.value })}
+                                      aria-label="Yeni başlangıç saati"
+                                    />
+                                    <span className="text-gray-500">–</span>
+                                    <input
+                                      type="time"
+                                      className="input"
+                                      style={{ width: "6.5rem" }}
+                                      value={timeEdit.end_time}
+                                      onChange={(e) => setTimeEdit({ ...timeEdit, end_time: e.target.value })}
+                                      aria-label="Yeni bitiş saati"
+                                    />
+                                    <button onClick={saveTime} className="btn btn-sm" disabled={timeBusy}>
+                                      {timeBusy ? "Kaydediliyor..." : "Kaydet"}
+                                    </button>
+                                    <button
+                                      onClick={() => {
+                                        setTimeEdit(null);
+                                        setTimeError(null);
+                                      }}
+                                      className="text-sm text-gray-600 underline"
+                                    >
+                                      Vazgeç
+                                    </button>
+                                    {timeError?.id === s.id && (
+                                      <p className="w-full rounded-lg bg-red-50 p-2 text-sm text-red-700">
+                                        {timeError.text}
+                                      </p>
+                                    )}
+                                  </div>
+                                ) : (
+                                  <>
+                                    <p className="text-lg font-bold">
+                                      {hm(s.start_time)}–{hm(s.end_time)}
+                                    </p>
+                                    <p className="text-sm text-gray-500">{stepsText(s)} indirim</p>
+                                    {toDate(s.slot_date, s.start_time) > now ? (
+                                      <button
+                                        onClick={() =>
+                                          setTimeEdit({
+                                            id: s.id,
+                                            slot_date: s.slot_date,
+                                            start_time: hm(s.start_time),
+                                            end_time: hm(s.end_time),
+                                          })
+                                        }
+                                        className="mt-0.5 text-sm text-[#14664a] underline"
+                                      >
+                                        Saati düzenle
+                                      </button>
+                                    ) : (
+                                      <p className="mt-0.5 text-xs text-gray-400">
+                                        Başladı, saati değiştirilemez
+                                      </p>
+                                    )}
+                                  </>
+                                )}
                               </div>
                               <div className="flex-1 min-w-[120px]">
                                 <CapacityBar booked={booked} capacity={s.capacity} />
