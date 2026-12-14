@@ -65,7 +65,10 @@ export async function POST(req: Request) {
       timeZone: "Europe/Istanbul",
     });
     const when = `${day}, ${hm(slot.start_time)}–${hm(slot.end_time)}`;
-    const bundleName = (slot as { bundle?: { name: string } | null }).bundle?.name;
+    const bundleRaw = (
+      slot as unknown as { bundle?: { name: string }[] | { name: string } | null }
+    ).bundle;
+    const bundleName = Array.isArray(bundleRaw) ? bundleRaw[0]?.name : bundleRaw?.name;
     const disc = slot.bundle_id
       ? `Paket: ${bundleName ?? "?"}${rv.bundle_price != null ? ` (${rv.bundle_price}₺)` : ""}`
       : rv.discount_percent != null
