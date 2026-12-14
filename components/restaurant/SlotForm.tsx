@@ -345,8 +345,9 @@ export default function SlotForm({
               </select>
             </div>
             <p className="text-xs text-gray-600">
-              Seçtiğin tarihten itibaren, seçili günlerde aynı saat ve indirimle slotlar açılır. Zaten
-              olan ve geçmişte kalanlar atlanır.
+              Seçtiğin tarihten itibaren, seçili günlerde aynı saat ve{" "}
+              {mode === "paket" ? "paketle" : "indirimle"} slotlar açılır. Zaten olan ve geçmişte
+              kalanlar atlanır.
             </p>
           </div>
         )}
