@@ -36,6 +36,7 @@ function RestoranSayfasi() {
   const [photos, setPhotos] = useState<string[]>([]);
   const [bundles, setBundles] = useState<Bundle[]>([]);
   const [bIdx, setBIdx] = useState(0);
+  const [loadError, setLoadError] = useState(false);
   const bundleScroller = useRef<HTMLDivElement>(null);
   const fav = useFavorites();
 
@@ -49,7 +50,10 @@ function RestoranSayfasi() {
       .select("*")
       .eq("restaurant_id", restaurantId)
       .gte("slot_date", from)
-      .then(({ data }) => setSlots((data ?? []) as PublicSlot[]));
+      .then(({ data, error }) => {
+        setLoadError(!!error);
+        setSlots((data ?? []) as PublicSlot[]);
+      });
     supabase
       .from("bundles")
       .select("*")
@@ -88,7 +92,11 @@ function RestoranSayfasi() {
   if (slots.length === 0)
     return (
       <div className="card text-center">
-        <p className="font-semibold">Bu restoran bulunamadı ya da şu an indirimi yok.</p>
+        <p className="font-semibold">
+          {loadError
+            ? "Bir şeyler ters gitti, sayfayı yenile."
+            : "Bu restoran bulunamadı ya da şu an indirimi yok."}
+        </p>
         <Link href="/" className="btn btn-sm mt-3 inline-block">
           Tüm restoranlar
         </Link>

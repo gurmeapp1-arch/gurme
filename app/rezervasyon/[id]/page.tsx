@@ -53,6 +53,7 @@ function RezervasyonForm() {
   const now = useNow();
 
   const [slot, setSlot] = useState<PublicSlot | null | undefined>(undefined);
+  const [slotLoadError, setSlotLoadError] = useState(false);
   const [party, setParty] = useState(2);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -65,7 +66,10 @@ function RezervasyonForm() {
       .select("*")
       .eq("id", id)
       .maybeSingle()
-      .then(({ data }) => setSlot((data as PublicSlot) ?? null));
+      .then(({ data, error }) => {
+        setSlotLoadError(!!error);
+        setSlot((data as PublicSlot) ?? null);
+      });
   }, [id]);
 
   const [reviews, setReviews] = useState<ReviewRow[]>([]);
@@ -89,7 +93,8 @@ function RezervasyonForm() {
   }, [profile]);
 
   if (slot === undefined || loading || !now) return <p>Yükleniyor...</p>;
-  if (slot === null) return <p>Bu slot bulunamadı.</p>;
+  if (slot === null)
+    return <p>{slotLoadError ? "Bir şeyler ters gitti, sayfayı yenile." : "Bu slot bulunamadı."}</p>;
 
   if (!user)
     return (
