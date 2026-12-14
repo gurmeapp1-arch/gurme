@@ -32,7 +32,9 @@ export default function SlotCopy({
   async function copy(source: Slot[], shift: number) {
     setMsg(null);
     const nowDate = new Date();
-    const exists = new Set(slots.map((s) => `${s.slot_date}|${hm(s.start_time)}`));
+    const exists = new Set(
+      slots.map((s) => `${s.slot_date}|${hm(s.start_time)}|${s.bundle_id ?? ""}`)
+    );
     const rows = [];
     let dup = 0;
     let past = 0;
@@ -42,7 +44,7 @@ export default function SlotCopy({
         past++;
         continue;
       }
-      if (exists.has(`${d}|${hm(s.start_time)}`)) {
+      if (exists.has(`${d}|${hm(s.start_time)}|${s.bundle_id ?? ""}`)) {
         dup++;
         continue;
       }
@@ -64,9 +66,10 @@ export default function SlotCopy({
         start_time: s.start_time,
         end_time: s.end_time,
         discount_percent: base,
-        discount_far: far,
-        discount_mid: mid,
+        discount_far: s.bundle_id ? null : far,
+        discount_mid: s.bundle_id ? null : mid,
         capacity: s.capacity,
+        ...(s.bundle_id ? { bundle_id: s.bundle_id } : {}),
       });
     }
     if (rows.length === 0)

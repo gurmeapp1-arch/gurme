@@ -18,7 +18,7 @@ import QrCard from "@/components/restaurant/QrCard";
 import BundleManager from "@/components/restaurant/BundleManager";
 import { fmtDate, fmtShort, hm, istDate, toDate } from "@/lib/time";
 import { toWhatsAppNumber, whatsAppLink } from "@/lib/config";
-import type { Reservation, Restaurant, Review, Slot, Status } from "@/lib/types";
+import type { Bundle, Reservation, Restaurant, Review, Slot, Status } from "@/lib/types";
 
 const STATUS_LABEL: Record<Status, string> = {
   confirmed: "Bekleniyor",
@@ -67,6 +67,7 @@ export default function RestoranPage() {
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [restLoaded, setRestLoaded] = useState(false);
   const [slots, setSlots] = useState<Slot[]>([]);
+  const [bundles, setBundles] = useState<Bundle[]>([]);
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [rating, setRating] = useState<{ avg: number; count: number } | null>(null);
@@ -89,21 +90,32 @@ export default function RestoranPage() {
     if (!rest || !rest.approved) return;
 
     const from = istDate(new Date(Date.now() - 45 * 86400000));
-    const { data: s } = await supabase
-      .from("slots")
-      .select("id, slot_date, start_time, end_time, discount_percent, discount_far, discount_mid, capacity")
-      .eq("restaurant_id", rest.id)
-      .gte("slot_date", from)
-      .order("slot_date")
-      .order("start_time");
-    const slotList = (s ?? []) as Slot[];
+    const [{ data: s }, { data: bl }] = await Promise.all([
+      supabase
+        .from("slots")
+        .select(
+          "id, slot_date, start_time, end_time, discount_percent, discount_far, discount_mid, capacity, bundle_id, bundle:bundles(name, price)"
+        )
+        .eq("restaurant_id", rest.id)
+        .gte("slot_date", from)
+        .order("slot_date")
+        .order("start_time"),
+      supabase
+        .from("bundles")
+        .select("*")
+        .eq("restaurant_id", rest.id)
+        .eq("active", true)
+        .order("created_at"),
+    ]);
+    const slotList = (s ?? []) as unknown as Slot[];
     setSlots(slotList);
+    setBundles((bl ?? []) as Bundle[]);
 
     let rvList: Reservation[] = [];
     if (slotList.length > 0) {
       const { data: rv } = await supabase
         .from("reservations")
-        .select("id, code, slot_id, party_size, discount_percent, reservation_name, phone, status")
+        .select("id, code, slot_id, party_size, discount_percent, bundle_price, reservation_name, phone, status")
         .in("slot_id", slotList.map((x) => x.id))
         .order("created_at");
       rvList = (rv ?? []) as Reservation[];
@@ -292,6 +304,8 @@ export default function RestoranPage() {
   const renderRes = (r: Reservation, withDate = false) => {
     const s = slotById.get(r.slot_id);
     if (!s) return null;
+    const isBundle = !!s.bundle_id;
+    const bundleLabel = `${s.bundle?.name ?? "Paket"} · ${r.bundle_price ?? s.bundle?.price ?? "?"} ₺`;
     const wa = toWhatsAppNumber(r.phone);
     const started = toDate(s.slot_date, s.start_time) <= now;
     // "Gelmedi" yalnızca slot bittikten sonra işaretlenebilir (müşteri slot içinde geç gelebilir)
@@ -310,7 +324,8 @@ export default function RestoranPage() {
           </p>
           {withDate && (
             <p className="text-sm text-gray-500">
-              {fmtDate(s.slot_date)} · {hm(s.start_time)}–{hm(s.end_time)} · %{r.discount_percent ?? s.discount_percent}
+              {fmtDate(s.slot_date)} · {hm(s.start_time)}–{hm(s.end_time)} ·{" "}
+              {isBundle ? bundleLabel : `%${r.discount_percent ?? s.discount_percent}`}
             </p>
           )}
           <p className="mt-0.5 text-sm">
@@ -352,7 +367,7 @@ export default function RestoranPage() {
             {r.code}
           </span>
           <span className="rounded-full bg-[#dff3e6] px-2.5 py-1 text-xs font-bold text-[#0a4430]">
-            %{r.discount_percent ?? s.discount_percent}
+            {isBundle ? bundleLabel : `%${r.discount_percent ?? s.discount_percent}`}
           </span>
           {cancelled || r.status === "attended" || r.status === "no_show" ? (
             <span className="text-sm font-semibold text-gray-600">{STATUS_LABEL[r.status]}</span>
@@ -380,7 +395,7 @@ export default function RestoranPage() {
             </>
           )}
         </div>
-        {!cancelled && r.status !== "no_show" && (
+        {!isBundle && !cancelled && r.status !== "no_show" && (
           <div className="w-full">
             <BillCalc percent={r.discount_percent ?? s.discount_percent} />
           </div>
@@ -414,7 +429,8 @@ export default function RestoranPage() {
                           {hm(sl.start_time)}–{hm(sl.end_time)}
                         </span>
                         <span className="text-gray-500">
-                          {stepsText(sl)} indirim · {people}/{sl.capacity} kişi
+                          {sl.bundle_id ? `${sl.bundle?.name ?? "Paket"}` : `${stepsText(sl)} indirim`} ·{" "}
+                          {people}/{sl.capacity} kişi
                         </span>
                         <div className="w-full">
                           <CapacityBar booked={people} capacity={sl.capacity} />
@@ -619,7 +635,12 @@ export default function RestoranPage() {
       {tab === "slot" && (
         <div className="space-y-5">
           <SlotCopy restaurantId={restaurant.id} slots={slots} onCreated={loadAll} />
-          <SlotForm restaurantId={restaurant.id} existing={slots} onCreated={loadAll} />
+          <SlotForm
+            restaurantId={restaurant.id}
+            existing={slots}
+            bundles={bundles}
+            onCreated={loadAll}
+          />
 
           <section>
             <h2 className="mb-2 font-bold text-gray-900">Açık indirimler</h2>
@@ -694,7 +715,11 @@ export default function RestoranPage() {
                                     <p className="text-lg font-bold">
                                       {hm(s.start_time)}–{hm(s.end_time)}
                                     </p>
-                                    <p className="text-sm text-gray-500">{stepsText(s)} indirim</p>
+                                    <p className="text-sm text-gray-500">
+                                      {s.bundle_id
+                                        ? `Paket: ${s.bundle?.name ?? "?"} · ${s.bundle?.price ?? "?"} ₺`
+                                        : `${stepsText(s)} indirim`}
+                                    </p>
                                     {toDate(s.slot_date, s.start_time) > now ? (
                                       <button
                                         onClick={() =>

@@ -30,7 +30,7 @@ export async function POST(req: Request) {
 
     const { data: rv } = await asUser
       .from("reservations")
-      .select("id, code, party_size, reservation_name, phone, status, created_at, discount_percent, slot_id")
+      .select("id, code, party_size, reservation_name, phone, status, created_at, discount_percent, bundle_price, slot_id")
       .eq("id", reservationId)
       .eq("user_id", u.user.id)
       .maybeSingle();
@@ -44,7 +44,7 @@ export async function POST(req: Request) {
     const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
     const { data: slot } = await admin
       .from("slots")
-      .select("slot_date, start_time, end_time, restaurant_id")
+      .select("slot_date, start_time, end_time, restaurant_id, bundle_id, bundle:bundles(name)")
       .eq("id", rv.slot_id)
       .maybeSingle();
     if (!slot) return Response.json({ sent: false });
@@ -65,7 +65,12 @@ export async function POST(req: Request) {
       timeZone: "Europe/Istanbul",
     });
     const when = `${day}, ${hm(slot.start_time)}–${hm(slot.end_time)}`;
-    const disc = rv.discount_percent != null ? `%${rv.discount_percent}` : "";
+    const bundleName = (slot as { bundle?: { name: string } | null }).bundle?.name;
+    const disc = slot.bundle_id
+      ? `Paket: ${bundleName ?? "?"}${rv.bundle_price != null ? ` (${rv.bundle_price}₺)` : ""}`
+      : rv.discount_percent != null
+        ? `%${rv.discount_percent}`
+        : "";
 
     const html = `
 <div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#1f2937">
@@ -77,7 +82,7 @@ export async function POST(req: Request) {
     <tr><td style="padding:6px 0;color:#6b7280">Rezervasyon adı</td><td style="padding:6px 0">${esc(rv.reservation_name)}</td></tr>
     <tr><td style="padding:6px 0;color:#6b7280">Telefon</td><td style="padding:6px 0">${esc(rv.phone)}</td></tr>
     <tr><td style="padding:6px 0;color:#6b7280">Kod</td><td style="padding:6px 0"><b>${esc(rv.code)}</b></td></tr>
-    ${disc ? `<tr><td style="padding:6px 0;color:#6b7280">İndirim</td><td style="padding:6px 0">${disc}</td></tr>` : ""}
+    ${disc ? `<tr><td style="padding:6px 0;color:#6b7280">${slot.bundle_id ? "Paket" : "İndirim"}</td><td style="padding:6px 0">${esc(disc)}</td></tr>` : ""}
   </table>
   <p style="margin:20px 0">
     <a href="https://gurmeye.com/restoran" style="background:#0a4430;color:#ffffff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">Panele git</a>

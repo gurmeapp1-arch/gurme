@@ -5,17 +5,19 @@ import { supabase } from "@/lib/supabase";
 import { useNow } from "@/lib/useNow";
 import { addDays, hm, istDate, toDate, weekdayOf, WEEKDAYS } from "@/lib/time";
 import { autoSteps } from "@/lib/discount";
-import type { Slot } from "@/lib/types";
+import type { Bundle, Slot } from "@/lib/types";
 
 const MAX_SLOTS = 400;
 
 export default function SlotForm({
   restaurantId,
   existing,
+  bundles,
   onCreated,
 }: {
   restaurantId: string;
   existing: Slot[];
+  bundles: Bundle[];
   onCreated: () => Promise<void>;
 }) {
   const now = useNow();
@@ -30,6 +32,9 @@ export default function SlotForm({
   const [repeat, setRepeat] = useState(false);
   const [days, setDays] = useState<number[]>([]);
   const [weeks, setWeeks] = useState("4");
+  const [openBundle, setOpenBundle] = useState(false);
+  const [bundleId, setBundleId] = useState("");
+  const [bundleCapacity, setBundleCapacity] = useState("10");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -63,6 +68,13 @@ export default function SlotForm({
     if (repeat && days.length === 0)
       return setMsg({ ok: false, text: "Tekrar için en az bir gün seç." });
 
+    let bundleCap = 0;
+    if (openBundle) {
+      if (!bundleId) return setMsg({ ok: false, text: "Hangi paketi açacağını seç." });
+      bundleCap = Number(bundleCapacity);
+      if (!(bundleCap >= 1)) return setMsg({ ok: false, text: "Paket için kontenjan en az 1 kişi olmalı." });
+    }
+
     // Hangi tarihlerde slot açılacak?
     let dates: string[] = [form.slot_date];
     if (repeat) {
@@ -74,51 +86,79 @@ export default function SlotForm({
       }
     }
 
-    // Geçmiş olanları ve zaten var olanları ayıkla
+    // Geçmiş olanları ve zaten var olanları ayıkla. Bundle saati, aynı saatteki
+    // indirim slotuyla çakışabilir: dedupe anahtarına paket kimliğini de katıyoruz.
     const nowDate = new Date();
-    const exists = new Set(existing.map((s) => `${s.slot_date}|${hm(s.start_time)}`));
+    const exists = new Set(
+      existing.map((s) => `${s.slot_date}|${hm(s.start_time)}|${s.bundle_id ?? ""}`)
+    );
     let past = 0;
     let dup = 0;
+    let bundlePast = 0;
+    let bundleDup = 0;
     const rows = [];
+    const bundleRows = [];
     for (const d of dates) {
       if (toDate(d, form.end_time) <= nowDate) {
         past++;
+        if (openBundle) bundlePast++;
         continue;
       }
-      if (exists.has(`${d}|${form.start_time}`)) {
+      if (exists.has(`${d}|${form.start_time}|`)) {
         dup++;
-        continue;
+      } else {
+        const hoursAway = (toDate(d, form.start_time).getTime() - nowDate.getTime()) / 3600000;
+        const st = steps
+          ? autoSteps(discount, hoursAway)
+          : { far: null, mid: null, base: discount };
+        rows.push({
+          restaurant_id: restaurantId,
+          slot_date: d,
+          start_time: form.start_time,
+          end_time: form.end_time,
+          discount_percent: st.base,
+          discount_far: st.far,
+          discount_mid: st.mid,
+          capacity,
+        });
       }
-      const hoursAway = (toDate(d, form.start_time).getTime() - nowDate.getTime()) / 3600000;
-      const st = steps
-        ? autoSteps(discount, hoursAway)
-        : { far: null, mid: null, base: discount };
-      rows.push({
-        restaurant_id: restaurantId,
-        slot_date: d,
-        start_time: form.start_time,
-        end_time: form.end_time,
-        discount_percent: st.base,
-        discount_far: st.far,
-        discount_mid: st.mid,
-        capacity,
-      });
+      if (openBundle) {
+        if (exists.has(`${d}|${form.start_time}|${bundleId}`)) {
+          bundleDup++;
+        } else {
+          bundleRows.push({
+            restaurant_id: restaurantId,
+            slot_date: d,
+            start_time: form.start_time,
+            end_time: form.end_time,
+            discount_percent: 0,
+            capacity: bundleCap,
+            bundle_id: bundleId,
+          });
+        }
+      }
     }
 
-    if (rows.length === 0)
+    if (rows.length === 0 && bundleRows.length === 0)
       return setMsg({
         ok: false,
-        text: dup > 0 ? "Bu saatlerde zaten slotun var." : "Geçmiş bir saat için slot açamazsın.",
+        text: dup > 0 || bundleDup > 0 ? "Bu saatlerde zaten slotun var." : "Geçmiş bir saat için slot açamazsın.",
       });
-    if (rows.length > MAX_SLOTS)
+    if (rows.length + bundleRows.length > MAX_SLOTS)
       return setMsg({ ok: false, text: `Tek seferde en fazla ${MAX_SLOTS} slot açılabilir.` });
 
     setBusy(true);
-    const { error } = await supabase.from("slots").insert(rows);
+    const { error } = await supabase.from("slots").insert([...rows, ...bundleRows]);
     setBusy(false);
     if (error) return setMsg({ ok: false, text: "Slot açılamadı: " + error.message });
 
-    const notes = [dup ? `${dup} tanesi zaten vardı` : "", past ? `${past} tanesi geçmişte kaldı` : ""]
+    const notes = [
+      dup ? `${dup} indirim zaten vardı` : "",
+      past ? `${past} tanesi geçmişte kaldı` : "",
+      bundleRows.length ? `${bundleRows.length} paket saati açıldı` : "",
+      bundleDup ? `${bundleDup} paket saati zaten vardı` : "",
+      bundlePast && !past ? `${bundlePast} paket saati geçmişte kaldı` : "",
+    ]
       .filter(Boolean)
       .join(", ");
     setMsg({
@@ -214,6 +254,52 @@ export default function SlotForm({
           </p>
         )}
       </div>
+
+      {bundles.length > 0 && (
+        <div className="rounded-xl bg-gray-50 p-4">
+          <label className="flex cursor-pointer items-center gap-2 font-semibold">
+            <input
+              type="checkbox"
+              checked={openBundle}
+              onChange={(e) => setOpenBundle(e.target.checked)}
+            />
+            Bu saatte bir paket de aç
+          </label>
+          {openBundle && (
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="label">Hangi paket?</label>
+                <select
+                  className="input"
+                  value={bundleId}
+                  onChange={(e) => setBundleId(e.target.value)}
+                >
+                  <option value="">Seç...</option>
+                  {bundles.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name} · {b.price} ₺
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="label">Paket için kaç kişilik yer?</label>
+                <input
+                  type="number"
+                  className="input"
+                  min={1}
+                  value={bundleCapacity}
+                  onChange={(e) => setBundleCapacity(e.target.value)}
+                />
+              </div>
+              <p className="text-xs text-gray-600 sm:col-span-2">
+                Paket, yukarıdaki tarih ve saatte, yukarıdaki indirimle aynı anda ayrı bir
+                rezervasyon olarak açılır. Müşteri ikisinden birini seçip rezervasyon yapar.
+              </p>
+            </div>
+          )}
+        </div>
+      )}
 
       <details className="rounded-xl bg-gray-50 p-4">
         <summary className="cursor-pointer font-semibold text-gray-700">

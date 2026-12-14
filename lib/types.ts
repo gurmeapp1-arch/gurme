@@ -25,6 +25,8 @@ export type Slot = {
   discount_far?: number | null;
   discount_mid?: number | null;
   capacity: number;
+  bundle_id?: string | null;
+  bundle?: { name: string; price: number } | null;
 };
 
 export type Reservation = {
@@ -33,6 +35,7 @@ export type Reservation = {
   slot_id: string;
   party_size: number;
   discount_percent?: number | null;
+  bundle_price?: number | null;
   reservation_name: string;
   phone: string;
   status: Status;

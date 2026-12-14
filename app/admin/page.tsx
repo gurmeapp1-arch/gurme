@@ -55,9 +55,14 @@ type Row = {
     start_time: string;
     end_time: string;
     discount_percent: number;
+    bundle_id: string | null;
+    bundle: { name: string; price: number } | null;
     restaurant: { id: string; name: string };
   };
 };
+
+const slotLabel = (s: Row["slot"]) =>
+  s.bundle_id ? `Paket: ${s.bundle?.name ?? "?"} (${s.bundle?.price ?? "?"}₺)` : `%${s.discount_percent}`;
 
 const STATUS_LABEL: Record<Status, string> = {
   confirmed: "Bekleniyor",
@@ -108,7 +113,7 @@ export default function AdminPage() {
       supabase
         .from("reservations")
         .select(
-          "id, code, party_size, reservation_name, phone, status, created_at, slot:slots(slot_date, start_time, end_time, discount_percent, restaurant:restaurants(id, name))"
+          "id, code, party_size, reservation_name, phone, status, created_at, slot:slots(slot_date, start_time, end_time, discount_percent, bundle_id, bundle:bundles(name, price), restaurant:restaurants(id, name))"
         )
         .order("created_at", { ascending: false })
         .limit(1000),
@@ -216,7 +221,7 @@ export default function AdminPage() {
       r.slot.slot_date,
       `${hm(r.slot.start_time)}-${hm(r.slot.end_time)}`,
       r.party_size,
-      r.slot.discount_percent,
+      slotLabel(r.slot),
       STATUS_LABEL[r.status],
       r.created_at,
     ]);
@@ -345,7 +350,7 @@ export default function AdminPage() {
                       hm(r.slot.start_time),
                       hm(r.slot.end_time),
                       r.party_size,
-                      r.slot.discount_percent,
+                      slotLabel(r.slot),
                       r.reservation_name,
                       r.phone,
                       STATUS_LABEL[r.status],
@@ -610,7 +615,7 @@ export default function AdminPage() {
                 </p>
                 <p className="text-gray-600">
                   {fmtDay(r.slot.slot_date)} · {hm(r.slot.start_time)}–{hm(r.slot.end_time)} ·{" "}
-                  {r.party_size} kişi · %{r.slot.discount_percent}
+                  {r.party_size} kişi · {slotLabel(r.slot)}
                 </p>
                 <p className="text-gray-600">
                   {r.reservation_name} ·{" "}

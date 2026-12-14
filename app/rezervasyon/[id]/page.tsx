@@ -38,6 +38,9 @@ type PublicSlot = {
   next_discount?: number | null;
   next_change_at?: string | null;
   remaining: number;
+  bundle_id?: string | null;
+  bundle_name?: string | null;
+  bundle_price?: number | null;
 };
 
 const hm = (t: string) => t.slice(0, 5);
@@ -173,19 +176,30 @@ function RezervasyonForm() {
         <p className="mt-3 font-semibold">
           {dateText} · {hm(slot.start_time)}–{hm(slot.end_time)}
         </p>
-        <p className="mt-1">
-          <span className="rounded-full bg-[#ebb035] px-3 py-1 font-bold text-[#0a4430]">
-            %{slot.discount_percent} indirim
-          </span>
-        </p>
-        {nextChangeText(slot.next_discount, slot.next_change_at) && (
-          <p className="mt-2 text-sm text-amber-700">
-            {nextChangeText(slot.next_discount, slot.next_change_at)}. Şimdi ayırırsan bu indirim sana kilitlenir.
+        {slot.bundle_id ? (
+          <p className="mt-1">
+            <span className="rounded-full bg-[#ebb035] px-3 py-1 font-bold text-[#0a4430]">
+              {slot.bundle_name} · {slot.bundle_price} ₺
+            </span>
           </p>
+        ) : (
+          <>
+            <p className="mt-1">
+              <span className="rounded-full bg-[#ebb035] px-3 py-1 font-bold text-[#0a4430]">
+                %{slot.discount_percent} indirim
+              </span>
+            </p>
+            {nextChangeText(slot.next_discount, slot.next_change_at) && (
+              <p className="mt-2 text-sm text-amber-700">
+                {nextChangeText(slot.next_discount, slot.next_change_at)}. Şimdi ayırırsan bu indirim sana kilitlenir.
+              </p>
+            )}
+          </>
         )}
         <p className="mt-3 text-sm text-gray-600">
-          Bu saatler içinde istediğin zaman gelebilirsin. İndirim, ödeme sırasında
-          restoranda kodunla uygulanır.
+          {slot.bundle_id
+            ? "Bu saatler içinde istediğin zaman gelebilirsin. Paket fiyatını kasada kodunla ödersin."
+            : "Bu saatler içinde istediğin zaman gelebilirsin. İndirim, ödeme sırasında restoranda kodunla uygulanır."}
         </p>
         </div>
       </div>

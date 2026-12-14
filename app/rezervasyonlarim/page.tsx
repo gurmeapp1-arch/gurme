@@ -20,11 +20,14 @@ type Row = {
   reservation_name: string;
   status: Status;
   discount_percent: number | null;
+  bundle_price: number | null;
   slot: {
     slot_date: string;
     start_time: string;
     end_time: string;
     discount_percent: number;
+    bundle_id: string | null;
+    bundle: { name: string; price: number } | null;
     restaurant: {
       name: string;
       district: string;
@@ -64,7 +67,7 @@ export default function RezervasyonlarimPage() {
     const { data, error } = await supabase
       .from("reservations")
       .select(
-        "id, code, party_size, reservation_name, status, discount_percent, slot:slots(slot_date, start_time, end_time, discount_percent, restaurant:restaurants(name, district, address, phone))"
+        "id, code, party_size, reservation_name, status, discount_percent, bundle_price, slot:slots(slot_date, start_time, end_time, discount_percent, bundle_id, bundle:bundles(name, price), restaurant:restaurants(name, district, address, phone))"
       )
       .eq("user_id", user.id)
       .order("created_at", { ascending: false });
@@ -139,6 +142,8 @@ export default function RezervasyonlarimPage() {
 
   const renderRow = (r: Row) => {
     const start = toDate(r.slot.slot_date, r.slot.start_time);
+    const isBundle = !!r.slot.bundle_id;
+    const bundleLabel = `${r.slot.bundle?.name ?? "Paket"} · ${r.bundle_price ?? r.slot.bundle?.price ?? "?"} ₺`;
     const waNumber = toWhatsAppNumber(r.slot.restaurant.phone);
     const canCancel =
       r.status === "confirmed" && now.getTime() <= start.getTime() - 2 * 3600 * 1000;
@@ -164,7 +169,8 @@ export default function RezervasyonlarimPage() {
 
         <p className="font-semibold">
           {fmtDate(r.slot.slot_date)} · {hm(r.slot.start_time)}–{hm(r.slot.end_time)} ·{" "}
-          {r.party_size} kişi · %{r.discount_percent ?? r.slot.discount_percent} indirim
+          {r.party_size} kişi ·{" "}
+          {isBundle ? bundleLabel : `%${r.discount_percent ?? r.slot.discount_percent} indirim`}
         </p>
         <p className="text-sm text-gray-600">Rezervasyon adı: {r.reservation_name}</p>
 
@@ -204,7 +210,9 @@ export default function RezervasyonlarimPage() {
                     location: [r.slot.restaurant.name, r.slot.restaurant.address]
                       .filter(Boolean)
                       .join(", "),
-                    description: `Rezervasyon kodu: ${r.code}. ${r.reservation_name} adına, ${r.party_size} kişi. Hesapta kodu söyle, %${r.discount_percent ?? r.slot.discount_percent} indirim uygulansın.`,
+                    description: isBundle
+                      ? `Rezervasyon kodu: ${r.code}. ${r.reservation_name} adına, ${r.party_size} kişi. ${bundleLabel} paketi için. Hesapta kodu söyle.`
+                      : `Rezervasyon kodu: ${r.code}. ${r.reservation_name} adına, ${r.party_size} kişi. Hesapta kodu söyle, %${r.discount_percent ?? r.slot.discount_percent} indirim uygulansın.`,
                   })
                 )
               }

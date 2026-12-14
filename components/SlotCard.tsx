@@ -26,6 +26,11 @@ export type PublicSlot = {
   hours?: string | null;
   instagram?: string | null;
   menu_url?: string | null;
+  bundle_id?: string | null;
+  bundle_name?: string | null;
+  bundle_price?: number | null;
+  bundle_description?: string | null;
+  bundle_image_url?: string | null;
 };
 
 // Masa kartı: hem giriş yapmış müşteri listesinde hem karşılama sayfasında kullanılır

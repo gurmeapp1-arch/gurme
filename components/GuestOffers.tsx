@@ -18,6 +18,7 @@ export default function GuestOffers() {
       .from("slots_public")
       .select("*")
       .gte("slot_date", from)
+      .is("bundle_id", null)
       .then(({ data }) => setSlots((data ?? []) as PublicSlot[]));
   }, []);
 

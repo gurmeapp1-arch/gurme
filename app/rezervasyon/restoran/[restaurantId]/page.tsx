@@ -334,12 +334,16 @@ function RestoranSayfasi() {
               {daySlots.map((s) => {
                 const full = s.remaining <= 0;
                 const started = toDate(s.slot_date, s.start_time) <= now;
+                const isBundle = !!s.bundle_id;
                 return (
                   <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                     <div>
                       <p className="text-lg font-bold">
                         {hm(s.start_time)}–{hm(s.end_time)}
                       </p>
+                      {isBundle && (
+                        <p className="text-sm font-semibold text-[#0a4430]">{s.bundle_name}</p>
+                      )}
                       <div className="mt-1.5 w-36">
                         <CapacityBar booked={s.capacity - s.remaining} capacity={s.capacity} />
                         <p
@@ -363,9 +367,9 @@ function RestoranSayfasi() {
                     <div className="flex items-center gap-3">
                       <div className="text-right">
                         <span className="rounded-full bg-[#dff3e6] px-3 py-1 text-sm font-bold text-[#0a4430]">
-                          %{s.discount_percent}
+                          {isBundle ? `${s.bundle_price} ₺` : `%${s.discount_percent}`}
                         </span>
-                        {nextChangeText(s.next_discount, s.next_change_at) && (
+                        {!isBundle && nextChangeText(s.next_discount, s.next_change_at) && (
                           <p className="mt-1 text-xs text-amber-700">
                             {nextChangeText(s.next_discount, s.next_change_at)}
                           </p>

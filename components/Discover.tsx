@@ -44,6 +44,7 @@ export default function Discover() {
       .from("slots_public")
       .select("*")
       .gte("slot_date", from)
+      .is("bundle_id", null)
       .then(({ data, error }) => {
         if (error) setError("Liste yüklenemedi: " + error.message);
         setSlots((data ?? []) as PublicSlot[]);
