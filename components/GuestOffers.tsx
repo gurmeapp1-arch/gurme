@@ -38,15 +38,10 @@ export default function GuestOffers() {
   return (
     <section>
       <h2 className="text-2xl font-extrabold text-gray-900 sm:text-3xl">İndirimli rezervasyonlar</h2>
-      <p className="mt-1 text-gray-600">Beğendiğin birine dokun, giriş yapınca yerini ayıralım.</p>
+      <p className="mt-1 text-gray-600">Beğendiğin birine dokun, detayları gör.</p>
       <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {list.map((g) => (
-          <RestaurantCard
-            key={g.id}
-            group={g}
-            now={now}
-            href={`/giris?next=${encodeURIComponent(`/rezervasyon/restoran/${g.id}`)}`}
-          />
+          <RestaurantCard key={g.id} group={g} now={now} href={`/rezervasyon/restoran/${g.id}`} />
         ))}
       </div>
     </section>
