@@ -1,6 +1,6 @@
-import RoleGuard from "@/components/RoleGuard";
-
-// /rezervasyon/[id] sayfasını sadece müşteri hesapları görür
+// Restoran sayfası (/rezervasyon/restoran/...) giriş yapmadan da görülebilir;
+// sadece asıl rezervasyon adımı (/rezervasyon/[id]) müşteri girişi ister.
+// O yüzden burada genel bir RoleGuard yok, koruma /rezervasyon/[id]/layout.tsx'te.
 export default function RezervasyonLayout({ children }: { children: React.ReactNode }) {
-  return <RoleGuard roles={["diner"]}>{children}</RoleGuard>;
+  return <>{children}</>;
 }

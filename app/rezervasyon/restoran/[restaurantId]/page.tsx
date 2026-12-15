@@ -2,7 +2,7 @@
 "use client";
 
 import BackButton from "@/components/BackButton";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
@@ -35,9 +35,7 @@ function RestoranSayfasi() {
   const [day, setDay] = useState<string | null>(null);
   const [photos, setPhotos] = useState<string[]>([]);
   const [bundles, setBundles] = useState<Bundle[]>([]);
-  const [bIdx, setBIdx] = useState(0);
   const [loadError, setLoadError] = useState(false);
-  const bundleScroller = useRef<HTMLDivElement>(null);
   const fav = useFavorites();
 
   useEffect(() => {
@@ -198,22 +196,15 @@ function RestoranSayfasi() {
           <h2 className="flex items-center gap-2 text-xl font-extrabold text-gray-900">
             <span aria-hidden>✨</span> Özel teklifler
           </h2>
-          <div
-            ref={bundleScroller}
-            onScroll={(e) => {
-              const el = e.currentTarget;
-              setBIdx(Math.round(el.scrollLeft / (el.clientWidth + 12)));
-            }}
-            className="mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          >
+          {/* Tüm teklifler aynı anda yan yana görünsün diye bölünmüş (grid) düzen;
+              kaydırmalı tek-tek kart gösterimi insanların yanındaki teklifi
+              kaçırmasına yol açıyordu. */}
+          <div className="mt-3 grid grid-cols-2 gap-3">
             {bundles.map((b) => (
               <div
                 key={b.id}
-                className="relative w-full shrink-0 snap-center overflow-hidden rounded-2xl p-5 text-white shadow-md"
-                style={{
-                  background: "linear-gradient(135deg,#0a4430 0%,#14664a 100%)",
-                  minHeight: b.image_url ? 176 : undefined,
-                }}
+                className="relative flex min-h-[150px] flex-col justify-end overflow-hidden rounded-2xl p-3.5 text-white shadow-md"
+                style={{ background: "linear-gradient(135deg,#0a4430 0%,#14664a 100%)" }}
               >
                 {b.image_url ? (
                   <>
@@ -236,66 +227,40 @@ function RestoranSayfasi() {
                 ) : (
                   <div
                     aria-hidden
-                    className="absolute -right-6 -top-6 h-24 w-24 rounded-full opacity-25"
+                    className="absolute -right-5 -top-5 h-20 w-20 rounded-full opacity-25"
                     style={{ background: "#ebb035" }}
                   />
                 )}
-                <div
-                  className={`relative flex items-end justify-between gap-3 ${
-                    b.image_url ? "h-full min-h-[136px]" : ""
-                  }`}
-                >
-                  <div className="min-w-0">
+                <div className="relative min-w-0">
+                  <p
+                    className="text-[11px] font-extrabold uppercase tracking-[0.14em]"
+                    style={{ color: "#ebb035", textShadow: "0 1px 6px rgba(0,0,0,.5)" }}
+                  >
+                    {b.name}
+                  </p>
+                  {b.description && (
                     <p
-                      className="text-xs font-extrabold uppercase tracking-[0.18em]"
-                      style={{ color: "#ebb035", textShadow: "0 1px 6px rgba(0,0,0,.5)" }}
+                      className="mt-1 text-base font-bold italic leading-snug text-white"
+                      style={{
+                        fontFamily: "var(--font-display), Georgia, serif",
+                        textShadow: "0 2px 10px rgba(0,0,0,.55)",
+                      }}
                     >
-                      {b.name}
+                      {b.description}
                     </p>
-                    {b.description && (
-                      <p
-                        className="mt-1.5 text-xl font-bold italic leading-snug text-white"
-                        style={{
-                          fontFamily: "var(--font-display), Georgia, serif",
-                          textShadow: "0 2px 10px rgba(0,0,0,.55)",
-                        }}
-                      >
-                        {b.description}
-                      </p>
-                    )}
-                    {b.valid_text && (
-                      <span className="mt-3 inline-block rounded-full bg-white/20 px-3 py-1 text-xs font-semibold">
-                        {b.valid_text}
-                      </span>
-                    )}
-                  </div>
-                  <p className="shrink-0 text-3xl font-extrabold" style={{ color: "#ebb035" }}>
+                  )}
+                  <p className="mt-2 text-xl font-extrabold" style={{ color: "#ebb035" }}>
                     {b.price} ₺
                   </p>
+                  {b.valid_text && (
+                    <span className="mt-2 inline-block rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold">
+                      {b.valid_text}
+                    </span>
+                  )}
                 </div>
               </div>
             ))}
           </div>
-          {bundles.length > 1 && (
-            <div className="mt-2 flex items-center justify-center gap-2" aria-label="Teklif seçici">
-              {bundles.map((b, i) => (
-                <button
-                  key={b.id}
-                  type="button"
-                  aria-label={`${i + 1}. teklif`}
-                  onClick={() => {
-                    const el = bundleScroller.current;
-                    if (el) el.scrollTo({ left: i * (el.clientWidth + 12), behavior: "smooth" });
-                  }}
-                  className="h-2.5 rounded-full transition-all"
-                  style={{
-                    width: bIdx === i ? 22 : 10,
-                    background: bIdx === i ? "#0a4430" : "#cfd8d3",
-                  }}
-                />
-              ))}
-            </div>
-          )}
           <p className="mt-2 text-xs text-gray-500">
             Paketler isteğe bağlıdır: rezervasyonunla birlikte kullanabilirsin. Kullanmasan da rezervasyon indirimin geçerli olur. Her ikisi için de kasada kodunu göstermen yeterli.
           </p>
